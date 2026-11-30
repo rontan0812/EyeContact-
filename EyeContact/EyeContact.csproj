@@ -1,0 +1,72 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Sota の声(Windows.Media.SpeechSynthesis)を使うため、Windows SDK の版を指定する。動作の下限は SupportedOSPlatformVersion。 -->
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>EyeContact</RootNamespace>
+    <AssemblyName>EyeContact</AssemblyName>
+    <!-- 刺激を物理 px の位置に出すため、PerMonitorV2 の DPI 対応を有効にする(app.manifest)。 -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 患者ごとの成績を Excel(.xlsx)に足していく・結果を Excel に保存する(MIT)。 -->
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <!-- Sota のカメラ映像の受け取り・録画・顔の検出(YuNet)。 -->
+    <PackageReference Include="OpenCvSharp4.Windows" Version="4.13.0.20260602" />
+    <!-- Sota 側の SotaServer を SSH で起動する(MIT)。 -->
+    <PackageReference Include="SSH.NET" Version="2026.0.0" />
+  </ItemGroup>
+
+  <!-- 旧システムから移したテスト済みの部品(UI 非依存)。 -->
+  <ItemGroup>
+    <ProjectReference Include="..\GazeAnalysisCore\GazeAnalysisCore.csproj" />
+    <ProjectReference Include="..\GazeTrainingCore\GazeTrainingCore.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="tobiiEyetrackerAnalysis" />
+    <Using Include="TobiiEyetrackerAnalysis.Acquisition" />
+    <Using Include="GazeTrainingCore" />
+    <Using Include="GazeAnalysisCore.Sota" />
+  </ItemGroup>
+
+  <!-- Sota の中で動かすプログラム(自作のクラスだけ)。つなぐとき、無い・古いときは SSH で送る。 -->
+  <ItemGroup>
+    <None Include="..\sotaBridge\SotaServer.jar" Link="sotaBridge\SotaServer.jar">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <!-- 顔の検出(Sota を見ているかの判定)。OpenCV Zoo の YuNet(MIT)。 -->
+  <ItemGroup>
+    <None Include="..\FaceModels\face_detection_yunet_2023mar.onnx" Link="FaceModels\face_detection_yunet_2023mar.onnx">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="..\FaceModels\LICENSE-YuNet.txt" Link="FaceModels\LICENSE-YuNet.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <!--
+    Eye Tracker 5 の記録プログラム(eyeTrack.exe)と Tobii の tobii_stream_engine.dll。
+    Tobii の配布物を含むので、公開リポジトリには入れない(.gitignore)。旧システムの eyeTrackBin\ から
+    リポジトリ直下の eyeTrackBin\ に写して置くと、ビルドのときに exe と同じフォルダへ写す(README 参照)。
+  -->
+  <ItemGroup Condition="Exists('..\eyeTrackBin\eyeTrack.exe')">
+    <None Include="..\eyeTrackBin\eyeTrack.exe" Link="eyeTrack.exe">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <ItemGroup Condition="Exists('..\eyeTrackBin\tobii_stream_engine.dll')">
+    <None Include="..\eyeTrackBin\tobii_stream_engine.dll" Link="tobii_stream_engine.dll">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

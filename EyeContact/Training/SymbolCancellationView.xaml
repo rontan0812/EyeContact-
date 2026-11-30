@@ -1,0 +1,179 @@
+﻿<Window x:Class="EyeContact.SymbolCancellationView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="注意トレーニング - 記号抹消課題" Height="700" Width="1000"
+        WindowStartupLocation="CenterOwner" WindowState="Maximized"
+        Background="#1E1E1E">
+    <Grid>
+
+        <!-- 説明画面 -->
+        <Grid Name="ExplainPanel" Background="#1E1E1E" Visibility="Visible">
+            <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <!-- 小さい画面でも見出しと「開始」ボタンが切れないよう、縦にスクロールできるようにする。 -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <!-- RulesPanel: 2 モニターのとき、設定の枠(SettingsPanel)と InfoText を外した残りがゲームの画面のルールになる(TrainingScreen)。 -->
+            <StackPanel Name="RulesPanel" Margin="0,16,0,16" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="806">
+                <TextBlock Text="記号抹消課題" FontSize="34" FontWeight="Bold" Foreground="White"
+                           HorizontalAlignment="Center" Margin="0,0,0,16"/>
+
+                <TextBlock Foreground="#DCDCDC" FontSize="19" HorizontalAlignment="Center"
+                           TextAlignment="Center" Margin="0,0,0,20" TextWrapping="Wrap">
+                    <Run Text="グリッド状に並んだ記号の中から、"/><Run Text="ターゲット記号だけ" FontWeight="Bold" Foreground="#8FD694"/><Run Text="を探して消します。"/><LineBreak/>
+                    <Run Text="消したい記号の上に "/><Run x:Name="DwellRun" Text="0.5秒" FontWeight="Bold" Foreground="White"/><Run x:Name="PointVerbRun" Text=" カーソルを止めると"/><Run Text="抹消されます。"/><LineBreak/>
+                    <Run Text="ターゲット以外に止めてしまうと" Foreground="#E57373"/><Run Text="「誤抹消」" FontWeight="Bold" Foreground="#E57373"/><Run Text="として記録され、その記号は赤く残ります。" Foreground="#E57373"/>
+                </TextBlock>
+
+                <Border Background="#2D2D30" BorderBrush="#3E3E42" BorderThickness="1" Padding="16" Margin="0,0,0,16">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="消す記号（ターゲット）:" Foreground="#8FD694" FontSize="18" VerticalAlignment="Center" Width="234"/>
+                            <ContentControl Name="TargetSampleHost" Width="57" Height="57"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="消さない記号（ディストラクタ）:" Foreground="#C8CBD1" FontSize="18" VerticalAlignment="Center" Width="234"/>
+                            <StackPanel Name="DistractorSampleHost" Orientation="Horizontal"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Name="SettingsPanel" Background="#2D2D30" BorderBrush="#3E3E42" BorderThickness="1" Padding="16" Margin="0,0,0,20">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <TextBlock Text="入力方式:" Foreground="#DCDCDC" FontSize="18" VerticalAlignment="Center" Width="221"/>
+                            <ComboBox Name="InputModeCombo" Width="260" Height="34" FontSize="16"
+                                      SelectedIndex="0" SelectionChanged="InputModeCombo_SelectionChanged">
+                                <ComboBoxItem Content="マウス" Tag="Cursor"/>
+                                <ComboBoxItem Content="視線（Eye Tracker 5）" Tag="Gaze"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <!-- 入力方式の状態(マウス / 視線の受信状態・モニタ・1点較正)。TrainingInputController が 0.25 秒ごとに書き換える。 -->
+                        <TextBlock Name="InputStatusText" Text="" Foreground="#C8C8C8" FontSize="16" Margin="0,2,0,6" TextWrapping="Wrap"/>
+                        <StackPanel Name="GazeOptionsPanel" Orientation="Horizontal" Margin="0,0,0,12" Visibility="Collapsed">
+                            <CheckBox Name="GazeMarkerCheckBox" Content="視線の位置を薄い円で出す" Foreground="#DCDCDC" FontSize="16"
+                                      VerticalAlignment="Center" ToolTip="見ている所がずれていないかを確かめるとき用。円を追いかけてしまう人には出さない方がよい"/>
+                            <CheckBox Name="DriftCorrectionCheckBox" Visibility="Collapsed" Content="課題中にずれを直す" Foreground="#DCDCDC" FontSize="16"
+                                      Margin="16,0,0,0" VerticalAlignment="Center"
+                                      Checked="DriftCorrectionCheckBox_Changed" Unchecked="DriftCorrectionCheckBox_Changed"
+                                      ToolTip="記号を消せたとき、その記号の中心と見ていた所の差で、視線のずれを少しずつ直します(座り直し・体の動きのずれを追いかける)。外すと較正の補正だけで動きます"/>
+                            <Button Name="MoveToEt5MonitorButton" Content="🖥 Eye Tracker 5 のモニタへ移す" Margin="16,0,0,0" Padding="10,2"
+                                    FontSize="16" Cursor="Hand" Visibility="Collapsed"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <TextBlock Text="記号セット:" Foreground="#DCDCDC" FontSize="18" VerticalAlignment="Center" Width="221"/>
+                            <ComboBox Name="SymbolSetCombo" Width="260" Height="34" FontSize="16"
+                                      SelectedIndex="0" SelectionChanged="SymbolSetCombo_SelectionChanged">
+                                <ComboBoxItem Content="幾何図形（★●■◆▲）" Tag="Shapes"/>
+                                <ComboBoxItem Content="ひらがな" Tag="Kana"/>
+                                <ComboBoxItem Content="数字" Tag="Digits"/>
+                                <ComboBoxItem Content="ランドルト環（向き）" Tag="Landolt"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <TextBlock Text="グリッドの大きさ:" Foreground="#DCDCDC" FontSize="18" VerticalAlignment="Center" Width="221"/>
+                            <ComboBox Name="GridSizeCombo" Width="260" Height="34" FontSize="16"
+                                      SelectedIndex="1" SelectionChanged="GridSizeCombo_SelectionChanged">
+                                <ComboBoxItem Content="8 × 5（40個）" Tag="8x5"/>
+                                <ComboBoxItem Content="10 × 6（60個）" Tag="10x6"/>
+                                <ComboBoxItem Content="12 × 7（84個）" Tag="12x7"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,0,12">
+                            <TextBlock Text="ターゲットの割合:" Foreground="#DCDCDC" FontSize="18" VerticalAlignment="Center" Width="221"/>
+                            <ComboBox Name="TargetRatioCombo" Width="260" Height="34" FontSize="16"
+                                      SelectedIndex="1" SelectionChanged="TargetRatioCombo_SelectionChanged">
+                                <ComboBoxItem Content="15%" Tag="0.15"/>
+                                <ComboBoxItem Content="25%（標準）" Tag="0.25"/>
+                                <ComboBoxItem Content="35%" Tag="0.35"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,0,12">
+                            <TextBlock Text="選ぶまでの時間（秒）:" Foreground="#DCDCDC" FontSize="18" VerticalAlignment="Center" Width="221"/>
+                            <ComboBox Name="DwellCombo" Width="260" Height="34" FontSize="16"
+                                      SelectedIndex="1" SelectionChanged="DwellCombo_SelectionChanged">
+                                <ComboBoxItem Content="0.3 秒（速い）" Tag="0.3"/>
+                                <ComboBoxItem Content="0.5 秒（標準）" Tag="0.5"/>
+                                <ComboBoxItem Content="0.7 秒" Tag="0.7"/>
+                                <ComboBoxItem Content="1.0 秒（ゆっくり）" Tag="1.0"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="制限時間（秒）:" Foreground="#DCDCDC" FontSize="18" VerticalAlignment="Center" Width="221"/>
+                            <TextBox Name="DurationTextBox" Text="120" Width="260" Height="34" FontSize="16" Padding="5,2"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Name="InfoText" Text="" Foreground="#AAAAAA" FontSize="16"
+                           HorizontalAlignment="Center" Margin="0,0,0,26"/>
+            </StackPanel>
+            </ScrollViewer>
+            <!-- 「開始」はスクロールの外の下端に固定する(小さい画面でも切れない) -->
+            <StackPanel Name="StartBar" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,18">
+                <Button Name="PracticeButton" Content="🔰 練習(2 個)" Click="PracticeButton_Click"
+                                Width="200" Height="62" Background="#0E639C" Foreground="White"
+                                FontSize="19" Cursor="Hand" Margin="0,0,16,0"
+                                ToolTip="消す記号が 2 個だけの小さな盤面で練習。結果は残りません"/>
+                <Button Name="StartButton" Content="▶ 開始" Click="StartButton_Click"
+                        Width="234" Height="62" Background="#28A745" Foreground="White"
+                        FontSize="21" FontWeight="Bold" Cursor="Hand" HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- 課題画面 -->
+        <Grid Name="TaskPanel" Background="#1E1E1E" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <DockPanel Grid.Row="0" Margin="14,10" LastChildFill="False">
+                <TextBlock Name="ProgressText" Text="残り 00:00" Foreground="#9AA0A6" FontSize="18"
+                           DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                <TextBlock Name="CancelCountText" Text="抹消 0 / 0" Foreground="#8FD694" FontSize="18"
+                           Margin="20,0,0,0" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                <TextBlock Name="ErrorCountText" Text="誤抹消 0" Foreground="#E57373" FontSize="18"
+                           Margin="20,0,0,0" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                <Button Name="AbortButton" Content="■ 中断" Click="AbortButton_Click"
+                        Width="104" Height="34" Background="#3E3E42" Foreground="White" FontSize="15"
+                        Cursor="Hand" DockPanel.Dock="Right"/>
+            </DockPanel>
+
+            <Canvas Name="BoardCanvas" Grid.Row="1" Background="#1E1E1E" ClipToBounds="True"/>
+        </Grid>
+
+        <!-- 結果画面 -->
+        <Grid Name="ResultPanel" Background="#1E1E1E" Visibility="Collapsed">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="728">
+                <TextBlock Name="ResultHeadline" Text="結果" FontSize="30" FontWeight="Bold" Foreground="White"
+                           HorizontalAlignment="Center" Margin="0,0,0,20"/>
+
+                <DataGrid FontSize="17" Name="SummaryDataGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                          HeadersVisibility="Column" Width="572" MaxHeight="468" Margin="0,0,0,24"
+                          Background="#1E1E1E" RowBackground="#2D2D30" AlternatingRowBackground="#252526"
+                          Foreground="#F1F1F1" BorderBrush="#3E3E42" GridLinesVisibility="Horizontal"
+                          HorizontalGridLinesBrush="#3E3E42">
+                    <DataGrid.ColumnHeaderStyle>
+                        <Style TargetType="DataGridColumnHeader">
+                            <Setter Property="Background" Value="#3E3E42"/>
+                            <Setter Property="Foreground" Value="White"/>
+                            <Setter Property="Padding" Value="10,6"/>
+                            <Setter Property="FontWeight" Value="Bold"/>
+                        </Style>
+                    </DataGrid.ColumnHeaderStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="指標" Binding="{Binding Label}" Width="*" MinWidth="260"/>
+                        <DataGridTextColumn Header="値" Binding="{Binding Value}" Width="208"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <Button Name="CloseButton" Content="閉じる" Click="CloseButton_Click"
+                        Width="208" Height="52" Background="#3E3E42" Foreground="White"
+                        FontSize="19" Cursor="Hand" HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Grid>
+
+    </Grid>
+</Window>

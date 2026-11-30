@@ -1,0 +1,352 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+namespace EyeContact
+{
+    /// <summary>
+    /// 注意トレーニング: ゲームを選ぶ → 設定(前回の値が入っている) → 必要なら練習 → 開始(黒い画面でカウントダウンと音) → ゲーム →
+    /// 患者に見せる結果画面。結果は患者 ID ごとに自動で保存する(成績の Excel のゲームのシートに 1 行。保存の操作は無い)。練習の結果は保存しない。
+    ///
+    /// 2 つの画面: 患者の画面(Eye Tracker 5 のモニタ)にはルールを大きくとゲームだけを出し、設定・開始・中断・残り時間はこの画面に出す。
+    /// モニタが 1 枚のときは、確認用として患者の画面を右半分に出す。
+    /// 4 つのゲームの画面とルール・選ぶ仕組み(累積注視)は、旧システムの物をそのまま使う(GazeTrainingCore と Training\*View)。
+    /// </summary>
+    public sealed class TrainingPage : Page
+    {
+        private readonly Grid _host = new();
+        private Window? _view;
+        private TrainingScreen? _screen;
+        private readonly DispatcherTimer _liveTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
+
+        // 分割表示の部品の置き場所
+        private TextBlock? _title;
+        private TextBlock? _where;
+        private StackPanel? _settingsHost;
+        private ScrollViewer? _settingsScroll;
+        private StackPanel? _livePanel;
+        private ContentControl? _abortHost;
+        private StackPanel? _resultHost;
+        private TextBlock? _savedText;
+        private Button? _closeButton;
+
+        public TrainingPage()
+        {
+            Content = _host;
+            _liveTimer.Tick += (_, _) => RefreshLive();
+        }
+
+        public override string[] Steps => new[] { "① ゲームを選ぶ", "② 設定・練習", "③ 開始", "④ 結果" };
+
+        public override bool ShowDeviceStatus => true;
+
+        public override string? CannotLeaveReason =>
+            _view != null ? "ゲームの画面が開いています。終わってから(または「■ 中断」してから)、「閉じる」で閉じてください。" : null;
+
+        public override void OnShown() => ShowList();
+
+        public override void OnHidden()
+        {
+            _liveTimer.Stop();
+            _view?.Close();
+        }
+
+        // ================= ① ゲームを選ぶ =================
+
+        private void ShowList()
+        {
+            Step = 0;
+            var root = new StackPanel { Margin = new Thickness(48, 28, 48, 28), MaxWidth = 1200, HorizontalAlignment = HorizontalAlignment.Left };
+            root.Children.Add(Ui.Heading("① ゲームを選んでください"));
+            var tiles = new WrapPanel();
+            tiles.Children.Add(Ui.Tile("持続性注意課題", "持続性注意\n目標が出たら見つめる(練習: 2 問)", () => Open(() => new TrainingView()), 520, 170));
+            tiles.Children.Add(Ui.Tile("記号抹消課題", "選択性注意\n決めた記号を探して消す(練習: 8 個で 2 個)", () => Open(() => new SymbolCancellationView()), 520, 170));
+            tiles.Children.Add(Ui.Tile("後出しじゃんけん", "抑制・ルールの切り替え\n指示どおりに出す(練習: 2 問)", () => Open(() => new DelayedRpsView()), 520, 170));
+            tiles.Children.Add(Ui.Tile("神経衰弱", "作業記憶\n同じ絵のカードをそろえる(練習: 4 枚)", () => Open(() => new MemoryMatchView()), 520, 170));
+            root.Children.Add(tiles);
+            root.Children.Add(Ui.Text("視線で操作するときは、ゲームの設定の「入力方式」で「視線」を選び、そこで較正してください。", 17, Ui.DimBrush));
+            _host.Children.Clear();
+            _host.Children.Add(Ui.Scroll(root));
+        }
+
+        // ================= ゲームを開く =================
+
+        /// <summary>課題を視線で操作するときに使う情報を渡す(Eye Tracker 5 のモニタと較正。ゲームの画面から較正もできる)。</summary>
+        private static void PrepareGazeContext()
+        {
+            var cal = CalibrationService.Shared;
+            TrainingGazeContext.Et5Monitor = Et5Monitor.Current();
+            TrainingGazeContext.Calibration = cal.ForTraining();
+            TrainingGazeContext.CheckGaze = (monitor, owner) => cal.ToggleGazeCheck(monitor, owner);
+            TrainingGazeContext.Calibrate = async (monitor, owner) =>
+            {
+                await cal.RunAsync(monitor, owner);
+                TrainingGazeContext.Calibration = cal.ForTraining();
+                return cal.StatusText;
+            };
+        }
+
+        private void Open(Func<Window> create)
+        {
+            if (_view != null) return;
+            // ゲームの画面を作る前に渡す(入力方式の欄に「🎯 視線の較正」を出すかを、作るときに決めるため)。
+            PrepareGazeContext();
+            var view = create();
+            if (view is not ITrainingScreenView sv) return;
+            view.Owner = Main;
+            var screen = sv.Screen;
+
+            // 前回の設定に戻す。課題を始めたら覚え直す(ゲームごとに、画面のクラス名をキーにする)。
+            var settings = AppSettingsStore.Current;
+            string key = view.GetType().Name;
+            settings.TrainingGameSettings.TryGetValue(key, out var saved);
+            screen.UseSettingsMemory(saved, values =>
+            {
+                settings.TrainingGameSettings[key] = new Dictionary<string, string>(values);
+                AppSettingsStore.Save();
+            });
+
+            var parts = screen.EnterSplit();
+            BuildSession(screen, parts);
+
+            // 患者の画面: Eye Tracker 5 のモニタ(この画面と違えば最大化)。1 枚のとき・同じモニタのときは右半分(確認用)。
+            var target = PatientScreen.PatientMonitor(Main, out bool same);
+            view.WindowStartupLocation = WindowStartupLocation.Manual;
+            view.WindowState = WindowState.Normal;
+            view.ShowActivated = false;
+            if (same || target == null)
+            {
+                Rect wa = SystemParameters.WorkArea;
+                view.Width = wa.Width / 2;
+                view.Height = wa.Height;
+                view.Left = wa.Left + wa.Width / 2;
+                view.Top = wa.Top;
+                _where!.Text = "患者の画面: この画面の右半分(確認用。モニタが 1 枚のため)";
+            }
+            else
+            {
+                var t = target;
+                view.SourceInitialized += (_, _) => ScreenMonitors.MoveMaximizedTo(view, t);
+                _where!.Text = "患者の画面: Eye Tracker 5 のモニタ";
+            }
+            view.ContentRendered += (_, _) => Main.Activate();
+            view.Closed += (_, _) => EndSession(screen);
+
+            _view = view;
+            _screen = screen;
+            screen.PhaseChanged += OnPhase;
+            screen.CountdownChanged += _ => RefreshLive();
+            OnPhase(screen.Phase);
+            _liveTimer.Start();
+            view.Show();
+        }
+
+        private void BuildSession(TrainingScreen screen, TrainingOperatorParts parts)
+        {
+            _title = Ui.Heading("🧠 " + screen.Title);
+            _where = Ui.Text("", 18, Ui.DimBrush);
+
+            _settingsHost = new StackPanel();
+            _settingsHost.Children.Add(parts.Settings);
+            if (parts.StartBar is Border startBorder)
+            {
+                startBorder.Background = Brushes.Transparent;
+                startBorder.BorderThickness = new Thickness(0);
+            }
+            parts.StartBar.HorizontalAlignment = HorizontalAlignment.Left;
+            parts.StartBar.Margin = new Thickness(0, 4, 0, 0);
+            _settingsHost.Children.Add(parts.StartBar);
+            _settingsScroll = Ui.Scroll(_settingsHost);
+
+            _livePanel = new StackPanel { Margin = new Thickness(0, 10, 0, 10) };
+            parts.AbortButton.Width = double.NaN;
+            parts.AbortButton.Height = 64;
+            parts.AbortButton.FontSize = 22;
+            parts.AbortButton.Padding = new Thickness(24, 0, 24, 0);
+            parts.AbortButton.Content = "■ 中断して結果を出す";
+            parts.AbortButton.HorizontalAlignment = HorizontalAlignment.Left;
+            _abortHost = new ContentControl { Content = parts.AbortButton };
+
+            _savedText = Ui.Text("", 19);
+            _closeButton = Ui.Primary("閉じる(ゲームの一覧に戻る)", () => _view?.Close());
+            _resultHost = new StackPanel();
+            _resultHost.Children.Add(_savedText);
+            _resultHost.Children.Add(_closeButton);
+            _resultHost.Children.Add(new Border { Height = 14 });
+            _resultHost.Children.Add(parts.ResultPanel);
+
+            var grid = new Grid();
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            var head = new StackPanel();
+            head.Children.Add(_title);
+            head.Children.Add(_where);
+            Grid.SetRow(head, 0);
+            grid.Children.Add(head);
+            var body = new Grid();
+            body.Children.Add(_settingsScroll);
+            body.Children.Add(Ui.Stack(_livePanel, _abortHost));
+            body.Children.Add(Ui.Scroll(_resultHost));
+            Grid.SetRow(body, 1);
+            grid.Children.Add(body);
+
+            // モニタが 1 枚のとき、右半分は患者の画面が覆うので、操作の物は左半分に置く。
+            var outer = new Grid { Margin = new Thickness(32, 20, 32, 20) };
+            outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            bool same;
+            PatientScreen.PatientMonitor(Main, out same);
+            if (same) outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            outer.Children.Add(grid);
+            _host.Children.Clear();
+            _host.Children.Add(outer);
+        }
+
+        /// <summary>段階に合わせて、この画面に出す物を切り替える(説明 = 設定 / 課題 = 残り時間など / 結果 = 保存した旨と結果)。</summary>
+        private void OnPhase(TrainingPhase phase)
+        {
+            if (_settingsScroll == null || _livePanel == null || _resultHost == null || _abortHost == null || _screen == null) return;
+            bool counting = _screen.IsCountingDown;
+            _settingsScroll.Visibility = phase == TrainingPhase.Explain && !counting ? Visibility.Visible : Visibility.Collapsed;
+            _livePanel.Visibility = phase == TrainingPhase.Task || counting ? Visibility.Visible : Visibility.Collapsed;
+            _abortHost.Visibility = phase == TrainingPhase.Task ? Visibility.Visible : Visibility.Collapsed;
+            _resultHost.Visibility = phase == TrainingPhase.Result ? Visibility.Visible : Visibility.Collapsed;
+            Step = phase switch { TrainingPhase.Explain => 1, TrainingPhase.Task => 2, _ => 3 };
+            if (phase == TrainingPhase.Task && _screen.IsPractice)
+                _where!.Text = "練習中です(結果は残りません)。終わると設定の画面に戻ります。";
+            else if (phase == TrainingPhase.Task)
+                _where!.Text = "ゲーム中です。下の値はリアルタイムで変わります。";
+            else if (phase == TrainingPhase.Explain)
+                _where!.Text = "設定を決めて、必要なら練習してから「▶ 開始」を押してください(3・2・1 のあと始まります)。";
+            if (phase == TrainingPhase.Result) SaveResult();
+            RefreshLive();
+        }
+
+        private void RefreshLive()
+        {
+            if (_screen == null || _livePanel == null) return;
+            if (_screen.IsCountingDown && _settingsScroll != null)
+            {
+                _settingsScroll.Visibility = Visibility.Collapsed;
+                _livePanel.Visibility = Visibility.Visible;
+            }
+            else if (_screen.Phase == TrainingPhase.Explain && _settingsScroll != null)
+            {
+                _settingsScroll.Visibility = Visibility.Visible;
+                _livePanel.Visibility = Visibility.Collapsed;
+            }
+            IReadOnlyList<string> lines = _screen.LiveLines();
+            var panel = _livePanel;
+            while (panel.Children.Count > lines.Count) panel.Children.RemoveAt(panel.Children.Count - 1);
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (i >= panel.Children.Count)
+                    panel.Children.Add(new TextBlock
+                    {
+                        Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8),
+                        FontSize = i == 0 ? 56 : 30, FontWeight = i == 0 ? FontWeights.Bold : FontWeights.Normal,
+                    });
+                if (panel.Children[i] is TextBlock tb && tb.Text != lines[i]) tb.Text = lines[i];
+            }
+        }
+
+        // ================= 結果の保存と、患者に見せる結果 =================
+
+        private static object? ResultOf(Window? v) => v switch
+        {
+            TrainingView t => t.Result,
+            SymbolCancellationView s => s.Result,
+            DelayedRpsView d => d.Result,
+            MemoryMatchView m => m.Result,
+            _ => null,
+        };
+
+        private bool _saved;
+
+        private void SaveResult()
+        {
+            if (_saved || _screen == null || _savedText == null) return;
+            object? result = ResultOf(_view);
+            string? id = Main.PatientId;
+            if (result == null || id == null) return;
+            _saved = true;
+
+            string sheet = GameSummary.GameName(result);
+            var columns = new List<GameSummary.Column>
+            {
+                new("終了日時", DateTime.Now),
+                new("入力方式", GameSummary.InputLabel(result)),
+            };
+            DateTime? started = GameSummary.StartedAt(result);
+            if (started.HasValue && started.Value != default) columns.Add(new("開始日時", started.Value));
+            columns.AddRange(GameSummary.Metrics(result));
+            foreach (var (label, value) in _screen.StartedSettings) columns.Add(new("設定: " + label, value));
+            columns.Add(new("較正", GameSummary.InputMethod(result) == "gaze_et5" ? CalibrationService.Shared.RecordText() : "—"));
+
+            // 前回(保存する前の最後の行)と比べる
+            var previous = ResultBook.Read(id, sheet).LastOrDefault();
+            string? err = ResultBook.Append(id, sheet, columns);
+            _savedText.Text = err == null
+                ? $"✅ 成績を保存しました(成績_{id}.xlsx の「{sheet}」)。{GameSummary.ShortText(result)}"
+                : "⚠ " + err;
+            _savedText.Foreground = err == null ? Ui.OkBrush : Ui.WarnBrush;
+
+            var (main, change) = PatientNumbers(result, previous);
+            _screen.ShowPatientResult(main, change);
+        }
+
+        /// <summary>患者に見せる成績(大きな数字の行)と、前回からの変化。比べられないとき(設定の違う回など)は変化を出さない。</summary>
+        private static (string Main, string? Change) PatientNumbers(object result, Dictionary<string, object?>? prev)
+        {
+            static bool Same(Dictionary<string, object?>? p, string header, double value) =>
+                ResultBook.Number(p, header) is double v && Math.Abs(v - value) < 1e-9;
+            switch (result)
+            {
+                case SessionResult r:
+                {
+                    double now = Math.Round(r.Accuracy * 100);
+                    return ($"正答率 {now:0} %", PatientResultText.Change(now, ResultBook.Number(prev, "正答率(%)"), true, " %"));
+                }
+                case SymbolCancellationResult r:
+                {
+                    string? ch = Same(prev, "ターゲットの数", r.TargetTotal)
+                        ? PatientResultText.Change(r.CancelledCount, ResultBook.Number(prev, "正しく消した"), true, " 個")
+                        : prev == null ? "はじめての記録です" : null;
+                    return ($"{r.CancelledCount} 個 消せました\n{r.ElapsedSec:0} 秒", ch);
+                }
+                case DelayedRpsResult r:
+                {
+                    string? ch = Same(prev, "問題数", r.TrialTotal)
+                        ? PatientResultText.Change(r.CorrectCount, ResultBook.Number(prev, "正答"), true, " 回")
+                        : prev == null ? "はじめての記録です" : null;
+                    return ($"{r.CorrectCount} 回 正しく出せました", ch);
+                }
+                case MemoryMatchResult r:
+                {
+                    string? ch = Same(prev, "組の数", r.PairTotal)
+                        ? PatientResultText.Change(r.TurnCount, ResultBook.Number(prev, "手数"), false, " 回")
+                        : prev == null ? "はじめての記録です" : null;
+                    return ($"{r.TurnCount} 回 めくりました", ch);
+                }
+                default:
+                    return (GameSummary.ShortText(result), null);
+            }
+        }
+
+        // ================= 閉じたとき =================
+
+        private void EndSession(TrainingScreen screen)
+        {
+            _liveTimer.Stop();
+            screen.PhaseChanged -= OnPhase;
+            CalibrationService.Shared.CloseGazeCheck();
+            _view = null;
+            _screen = null;
+            _saved = false;
+            if (IsLoaded) ShowList();
+        }
+    }
+}

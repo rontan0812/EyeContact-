@@ -1,0 +1,33 @@
+<Window x:Class="EyeContact.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="EyeContact" Height="820" Width="1280" WindowState="Maximized"
+        WindowStartupLocation="CenterScreen" Background="#1E1E1E">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- 上の帯: ホームへ戻る(どの画面でも同じ場所)・患者 ID・手順の案内・機器の状態 -->
+        <Border Grid.Row="0" Background="#252526" BorderBrush="#3E3E42" BorderThickness="0,0,0,1" Padding="12,8">
+            <DockPanel LastChildFill="True">
+                <Button Name="HomeButton" DockPanel.Dock="Left" Content="🏠 ホーム" Click="HomeButton_Click"
+                        FontSize="20" Height="52" Width="150" Margin="0,0,16,0" Cursor="Hand"/>
+                <TextBlock Name="PatientText" DockPanel.Dock="Left" Foreground="White" FontSize="22" FontWeight="Bold"
+                           VerticalAlignment="Center" Margin="0,0,24,0"/>
+                <StackPanel Name="DevicePanel" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                    <Ellipse Name="Et5Dot" Width="18" Height="18" Fill="Gray" Margin="0,0,6,0"/>
+                    <TextBlock Name="Et5DotText" Text="Eye Tracker 5" Foreground="#DCDCDC" FontSize="17" VerticalAlignment="Center" Margin="0,0,18,0"/>
+                    <Ellipse Name="EyeDot" Width="18" Height="18" Fill="Gray" Margin="0,0,6,0"/>
+                    <TextBlock Name="EyeDotText" Text="目" Foreground="#DCDCDC" FontSize="17" VerticalAlignment="Center" Margin="0,0,18,0"/>
+                    <Ellipse Name="CalDot" Width="18" Height="18" Fill="Gray" Margin="0,0,6,0"/>
+                    <TextBlock Name="CalDotText" Text="較正" Foreground="#DCDCDC" FontSize="17" VerticalAlignment="Center"/>
+                </StackPanel>
+                <WrapPanel Name="GuidePanel" VerticalAlignment="Center"/>
+            </DockPanel>
+        </Border>
+
+        <ContentControl Name="PageHost" Grid.Row="1" Focusable="False"/>
+    </Grid>
+</Window>
