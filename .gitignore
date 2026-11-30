@@ -1,0 +1,20 @@
+bin/
+obj/
+publish/
+TestResults/
+.vs/
+.claude/
+*.user
+
+# Eye Tracker 5 の記録プログラムと Tobii の DLL(Tobii の配布物なので公開リポジトリに入れない。README 参照)
+eyeTrackBin/
+
+# 患者のデータは Git に入れない(保存先は既定で「ドキュメント\EyeContact」。念のため、よくある名前も外す)
+data/
+計測/
+成績_*.xlsx
+*.mp4
+*.mkv
+gaze_data*.txt
+*_raw.tsv
+*_calibration.tsv
