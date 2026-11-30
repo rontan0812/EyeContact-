@@ -11,6 +11,8 @@
 
         <!-- 上の帯: ホームへ戻る(どの画面でも同じ場所)・患者 ID・手順の案内・機器の状態 -->
         <Border Grid.Row="0" Background="#252526" BorderBrush="#3E3E42" BorderThickness="0,0,0,1" Padding="12,8">
+            <!-- 1 行目: ホーム・患者・手順の案内・説明書。2 行目: 機器の状態(手順の案内が折り返して読みにくくならないように分ける) -->
+            <StackPanel>
             <DockPanel LastChildFill="True">
                 <Button Name="HomeButton" DockPanel.Dock="Left" Content="🏠 ホーム" Click="HomeButton_Click"
                         FontSize="20" Height="52" Width="150" Margin="0,0,16,0" Cursor="Hand"/>
@@ -19,16 +21,19 @@
                 <Button Name="ManualButton" DockPanel.Dock="Right" Content="❓ 説明書" Click="ManualButton_Click"
                         Style="{StaticResource SubButton}" Height="44" FontSize="18" Padding="14,0" Margin="16,0,0,0"
                         ToolTip="画像入りの説明書を開きます(患者さんの選択から結果の保存までの流れ・読み上げる文・困ったとき)"/>
-                <StackPanel Name="DevicePanel" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
-                    <Ellipse Name="Et5Dot" Width="18" Height="18" Fill="Gray" Margin="0,0,6,0"/>
-                    <TextBlock Name="Et5DotText" Text="Eye Tracker 5" Foreground="#DCDCDC" FontSize="17" VerticalAlignment="Center" Margin="0,0,18,0"/>
-                    <Ellipse Name="EyeDot" Width="18" Height="18" Fill="Gray" Margin="0,0,6,0"/>
-                    <TextBlock Name="EyeDotText" Text="目" Foreground="#DCDCDC" FontSize="17" VerticalAlignment="Center" Margin="0,0,18,0"/>
-                    <Ellipse Name="CalDot" Width="18" Height="18" Fill="Gray" Margin="0,0,6,0"/>
-                    <TextBlock Name="CalDotText" Text="較正" Foreground="#DCDCDC" FontSize="17" VerticalAlignment="Center"/>
-                </StackPanel>
                 <WrapPanel Name="GuidePanel" VerticalAlignment="Center"/>
             </DockPanel>
+                    <StackPanel Name="DevicePanel" Orientation="Horizontal" HorizontalAlignment="Left" Margin="166,6,0,0" Visibility="Collapsed">
+                        <Ellipse Name="Et5Dot" Width="18" Height="18" Fill="Gray" Margin="0,0,6,0"/>
+                        <TextBlock Name="Et5DotText" Text="Eye Tracker 5" Foreground="#DCDCDC" FontSize="17" VerticalAlignment="Center" Margin="0,0,18,0"/>
+                        <Ellipse Name="EyeDot" Width="18" Height="18" Fill="Gray" Margin="0,0,6,0"/>
+                        <TextBlock Name="EyeDotText" Text="目" Foreground="#DCDCDC" FontSize="17" VerticalAlignment="Center" Margin="0,0,18,0"/>
+                        <Ellipse Name="CalDot" Width="18" Height="18" Fill="Gray" Margin="0,0,6,0"/>
+                        <TextBlock Name="CalDotText" Text="較正" Foreground="#DCDCDC" FontSize="17" VerticalAlignment="Center" Margin="0,0,18,0"/>
+                        <Ellipse Name="SotaDot" Width="18" Height="18" Fill="Gray" Margin="0,0,6,0"/>
+                        <TextBlock Name="SotaDotText" Text="Sota" Foreground="#DCDCDC" FontSize="17" VerticalAlignment="Center"/>
+                    </StackPanel>
+            </StackPanel>
         </Border>
 
         <ContentControl Name="PageHost" Grid.Row="1" Focusable="False"/>

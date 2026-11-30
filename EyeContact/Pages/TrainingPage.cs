@@ -27,7 +27,8 @@ namespace EyeContact
         private TextBlock? _title;
         private TextBlock? _where;
         private StackPanel? _settingsHost;
-        private ScrollViewer? _settingsScroll;
+        /// <summary>設定の段階に出す物(設定の欄はスクロールし、練習・開始のボタンは下に固定してスクロールしなくても見えるようにする)。</summary>
+        private FrameworkElement? _settingsScroll;
         private StackPanel? _livePanel;
         private ContentControl? _abortHost;
         private StackPanel? _resultHost;
@@ -37,6 +38,26 @@ namespace EyeContact
         private ScrollViewer? _resultScroll;
         private TextBlock? _savedText;
         private Button? _closeButton;
+
+        // ---- 目の休み(試用で「目が疲れる」が 6 人と多かったため)。患者 ID ごとに、その日のゲームの合計時間を数える ----
+        private static readonly Dictionary<string, (DateTime Day, double Sec, int Count)> EyeUse = new();
+        /// <summary>休みをすすめる目安(分)。続けてこの長さを超えたら、操作の画面で休みをすすめる。</summary>
+        public const double RestAfterMin = 10;
+        private DateTime? _taskStartedAt;
+        /// <summary>このゲームの画面で練習をしたか(練習の後に「本番へ」の案内を出すため)。</summary>
+        private bool _practiced;
+
+        private static (double Sec, int Count) TodayUse(string? id) =>
+            id != null && EyeUse.TryGetValue(id, out var u) && u.Day == DateTime.Today ? (u.Sec, u.Count) : (0, 0);
+
+        private static string UseText(string? id)
+        {
+            var (sec, count) = TodayUse(id);
+            string head = $"今日のゲーム: {count} 回・合計 {sec / 60:0.0} 分(目安: {RestAfterMin:0} 分ごとに休み)";
+            return sec / 60 >= RestAfterMin
+                ? head + "\n⚠ 目の休みをとりましょう。1〜2 分、目を閉じるか遠くを見てもらってから続けます。"
+                : head;
+        }
 
         public TrainingPage()
         {
@@ -73,6 +94,10 @@ namespace EyeContact
             tiles.Children.Add(Ui.Tile("神経衰弱", "作業記憶\n同じ絵のカードをそろえる(練習: 4 枚)", () => Open(() => new MemoryMatchView()), 520, 170));
             root.Children.Add(tiles);
             root.Children.Add(Ui.Text("視線で操作するときは、ゲームの設定の「入力方式」で「視線」を選び、そこで較正してください。", 17, Ui.DimBrush));
+            var use = Ui.Text(UseText(Main.PatientId), 19, TodayUse(Main.PatientId).Sec / 60 >= RestAfterMin ? Ui.WarnBrush : Ui.TextBrush);
+            root.Children.Add(new Border { Height = 12 });
+            root.Children.Add(Ui.Card(Ui.Stack(use,
+                Ui.Text("目が疲れやすい人は、設定の「制限時間」「問題の数」を減らしてください(最短 10 秒)。視線で操作しているとき、目を見失うとゲームは止まって待ちます。", 16, Ui.DimBrush))));
             _host.Children.Clear();
             _host.Children.Add(Ui.Scroll(root));
         }
@@ -144,6 +169,7 @@ namespace EyeContact
             view.Closed += (_, _) => EndSession(screen);
 
             _view = view;
+            _practiced = false;
             _screen = screen;
             screen.PhaseChanged += OnPhase;
             screen.CountdownChanged += _ => RefreshLive();
@@ -166,8 +192,11 @@ namespace EyeContact
             }
             parts.StartBar.HorizontalAlignment = HorizontalAlignment.Left;
             parts.StartBar.Margin = new Thickness(0, 4, 0, 0);
-            _settingsHost.Children.Add(parts.StartBar);
-            _settingsScroll = Ui.Scroll(_settingsHost);
+            var settingsArea = new DockPanel { LastChildFill = true };
+            DockPanel.SetDock(parts.StartBar, Dock.Bottom);
+            settingsArea.Children.Add(parts.StartBar);
+            settingsArea.Children.Add(Ui.Scroll(_settingsHost));
+            _settingsScroll = settingsArea;
 
             _livePanel = new StackPanel { Margin = new Thickness(0, 10, 0, 10) };
             parts.AbortButton.Width = double.NaN;
@@ -229,10 +258,24 @@ namespace EyeContact
                 _where!.Text = "練習中です(結果は残りません)。終わると設定の画面に戻ります。";
             else if (phase == TrainingPhase.Task)
                 _where!.Text = "ゲーム中です。下の値はリアルタイムで変わります。";
+            else if (phase == TrainingPhase.Explain && _practiced)
+                _where!.Text = "✅ 練習が終わりました(結果は残っていません)。患者さんがルールを分かったら、下の「▶ 開始」で本番です。";
             else if (phase == TrainingPhase.Explain)
                 _where!.Text = "設定を決めて、必要なら練習してから「▶ 開始」を押してください(3・2・1 のあと始まります)。";
             else if (phase == TrainingPhase.Result)
                 _where!.Text = "終わりました。患者の画面に結果が出ています。「閉じる」でゲームの一覧に戻ります。";
+            if (phase == TrainingPhase.Task && _screen.IsPractice) _practiced = true;
+            if (phase == TrainingPhase.Task && !_screen.IsPractice && _taskStartedAt == null) _taskStartedAt = DateTime.Now;
+            if (phase == TrainingPhase.Result)
+            {
+                if (_taskStartedAt is DateTime t0 && Main.PatientId is string pid)
+                {
+                    var (sec, count) = TodayUse(pid);
+                    EyeUse[pid] = (DateTime.Today, sec + (DateTime.Now - t0).TotalSeconds, count + 1);
+                }
+                _taskStartedAt = null;
+                _where!.Text += "\n" + UseText(Main.PatientId);
+            }
             if (phase == TrainingPhase.Result) SaveResult();
             RefreshLive();
         }

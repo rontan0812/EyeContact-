@@ -186,68 +186,84 @@ namespace EyeContact
         private void BuildCalibrate(StackPanel root)
         {
             var cal = CalibrationService.Shared;
-            root.Children.Add(Ui.Heading("② 較正"));
+            root.Children.Add(Ui.Heading("② 較正(視線を合わせる)"));
             var et5 = Et5Monitor.Current();
+
+            // 患者さんにしてもらうこと(どの場合も出す)。決まった教示文を出し、🔊 で読み上げられる。
+            root.Children.Add(ScriptCard(PatientScripts.Calibration, "患者さんにしてもらうこと(読み上げる文)"));
+
+            // 次に押すボタンは、その時の状態で 1 つだけ(緑)
+            string nextLabel;
+            Action next;
+            var status = Ui.Text("", 19);
             if (et5 == null)
             {
                 root.Children.Add(Ui.Text("まず、Eye Tracker 5 がどのモニタに付いているかを調べます(最初に 1 回だけ。覚えておきます)。"));
-                var status = Ui.Text("", 19);
-                root.Children.Add(Ui.Primary("👁 Eye Tracker 5 の画面を調べる", async () =>
+                nextLabel = "👁 Eye Tracker 5 の画面を調べる";
+                next = async () =>
                 {
                     var (found, msg) = await Et5Monitor.FindAsync(Main);
                     status.Text = msg;
                     status.Foreground = found != null ? Ui.OkBrush : Ui.WarnBrush;
                     if (found != null) Show(Stage.Prepare);
-                }));
-                root.Children.Add(status);
-                root.Children.Add(Ui.Sub("← 種類を選び直す", () => Show(Stage.Kind)));
-                return;
+                };
             }
-
-            root.Children.Add(Ui.Text("患者さんに、画面に出る印を順に見てもらいます。"));
-            root.Children.Add(ScriptCard(PatientScripts.Calibration));
-            var text = Ui.Text("", 19);
-            var card = Ui.Card(text);
-            Ui.SetStatus(card, text, cal.StatusText, cal.StatusWarn, cal.HasCalibration && !cal.StatusWarn);
-
-            if (cal.HasCalibration)
+            else if (cal.HasCalibration)
             {
-                root.Children.Add(Ui.Primary("▶ 次へ", () => Show(Stage.Ready)));
-                root.Children.Add(new Border { Height = 14 });
-                root.Children.Add(card);
-                root.Children.Add(Ui.Row(
-                    Ui.Sub(cal.GazeCheckShown ? "👁 表示を止める" : "👁 視線を確かめる(見ている所に輪)", () => cal.ToggleGazeCheck(et5, Main)),
-                    Ui.Sub("🎯 もう一度較正する", () => _ = RunCalibration(et5))));
+                nextLabel = "▶ 次へ";
+                next = () => Show(Stage.Ready);
             }
             else
             {
-                var go = Ui.Primary(cal.IsRunning ? "較正中…" : "🎯 較正する", () => _ = RunCalibration(et5));
-                go.IsEnabled = !cal.IsRunning;
-                root.Children.Add(go);
-                root.Children.Add(new Border { Height = 14 });
+                nextLabel = cal.IsRunning ? "較正中…" : "🎯 較正する";
+                next = () => _ = RunCalibration(et5);
+            }
+            var nextButton = Ui.Primary(nextLabel, next);
+            nextButton.IsEnabled = !cal.IsRunning;
+            root.Children.Add(nextButton);
+            root.Children.Add(status);
+            root.Children.Add(new Border { Height = 10 });
+
+            if (et5 != null)
+            {
+                var text = Ui.Text("", 19);
+                var card = Ui.Card(text);
+                Ui.SetStatus(card, text, cal.StatusText, cal.StatusWarn, cal.HasCalibration && !cal.StatusWarn);
                 root.Children.Add(card);
-                root.Children.Add(Ui.Row(
+                var subs = new List<UIElement>
+                {
                     Ui.Sub(cal.GazeCheckShown ? "👁 表示を止める" : "👁 視線を確かめる(見ている所に輪)", () => cal.ToggleGazeCheck(et5, Main)),
-                    Ui.Sub("較正しないで進む", () => Show(Stage.Ready))));
+                };
+                if (cal.HasCalibration) subs.Add(Ui.Sub("🎯 もう一度較正する", () => _ = RunCalibration(et5)));
+                else subs.Add(Ui.Sub("較正しないで進む", () => Show(Stage.Ready)));
+                root.Children.Add(Ui.Row(subs.ToArray()));
             }
 
-            // ほかの方法(畳んでおく)
-            var other = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+            // 較正の方法(畳まずに出す。既定は 5 点。選んだ方法を覚える)
+            var modes = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
             foreach (var (tag, label) in CalibrationService.Modes)
             {
-                var rb = new RadioButton { Content = label, GroupName = "calmode", IsChecked = cal.Mode == tag };
+                var rb = new RadioButton { Content = label, GroupName = "calmode", IsChecked = cal.Mode == tag, Margin = new Thickness(0, 0, 22, 6) };
                 string t = tag;
                 rb.Checked += (_, _) => cal.Mode = t;
-                other.Children.Add(rb);
+                modes.Children.Add(rb);
             }
-            other.Children.Add(Ui.Sub("🖥 Eye Tracker 5 の画面を調べ直す", async () =>
-            {
-                var (_, msg) = await Et5Monitor.FindAsync(Main);
-                MessageBox.Show(Main, msg, "Eye Tracker 5 の画面", MessageBoxButton.OK);
-                Show(Stage.Prepare);
-            }));
-            root.Children.Add(new Expander { Header = "ほかの方法(一瞬・1 点・9 点・13 点)", Content = other, Margin = new Thickness(0, 10, 0, 10) });
-            root.Children.Add(Ui.Sub("← 種類を選び直す", () => Show(Stage.Kind)));
+            root.Children.Add(Ui.Card(Ui.Stack(
+                Ui.Text("較正の方法(既定は 5 点。選んだ方法を次も使います)", 18, Brushes.White, FontWeights.Bold),
+                modes,
+                Ui.Text("見続けるのがつらい人は「一瞬」、時間をかけられない人は「1 点」。", 16, Ui.DimBrush))));
+
+            var back = new List<UIElement> { Ui.Sub("← 種類を選び直す", () => Show(Stage.Kind)) };
+            if (et5 != null)
+                back.Add(Ui.Sub("🖥 Eye Tracker 5 の画面を調べ直す", async () =>
+                {
+                    var (_, msg) = await Et5Monitor.FindAsync(Main);
+                    MessageBox.Show(Main, msg, "Eye Tracker 5 の画面", MessageBoxButton.OK);
+                    Show(Stage.Prepare);
+                }));
+            else
+                back.Add(Ui.Sub("Eye Tracker 5 なしで進む(記録しない練習だけ)", () => Show(Stage.Ready)));
+            root.Children.Add(Ui.Row(back.ToArray()));
         }
 
         // ---- 患者さんに読み上げる文(教示文) ----
@@ -255,7 +271,7 @@ namespace EyeContact
         private static readonly RuleSpeaker Speaker = new();
 
         /// <summary>決まった教示文を大きく出し、🔊 で読み上げられる枠(伝え方をそろえるため。説明書にも同じ文がある)。</summary>
-        private static Border ScriptCard(string script)
+        private static Border ScriptCard(string script, string heading = "患者さんに読み上げる文")
         {
             var body = Ui.Text(script, 24, Brushes.White);
             var status = Ui.Text("", 16, Ui.DimBrush);
@@ -265,7 +281,7 @@ namespace EyeContact
                 string? err = await Speaker.SpeakAsync(script.Replace(" ", ""), 0.8);
                 status.Text = err ?? "";
             });
-            return Ui.Card(Ui.Stack(Ui.Text("患者さんに読み上げる文", 17, Ui.DimBrush), body, Ui.Row(speak), status));
+            return Ui.Card(Ui.Stack(Ui.Text(heading, 17, Ui.DimBrush), body, Ui.Row(speak), status));
         }
 
         private async Task RunCalibration(TobiiEyetrackerAnalysis.Acquisition.ScreenMonitor monitor)
@@ -284,32 +300,42 @@ namespace EyeContact
             var sota = SotaService.Shared;
             root.Children.Add(Ui.Heading("② Sota の準備"));
             root.Children.Add(Ui.Text("Sota の頭のカメラで、患者さんが Sota を見ているかを判定します。Sota を患者さんの正面に置いてください。"));
+            // 次に押すボタンは、その時の状態で 1 つだけ(緑)
+            string nextLabel;
+            Action next;
+            var status = Ui.Text("", 19);
+            UIElement info;
             if (!sota.IsConnected)
             {
-                root.Children.Add(Ui.Card(Ui.Text("Sota につながっていません。", 20, Ui.WarnBrush)));
-                root.Children.Add(Ui.Primary("🤖 Sota の画面でつなぐ", () => Main.Navigate(new SotaPage(returnToMeasure: true))));
+                info = Ui.Card(Ui.Text("Sota につながっていません。", 20, Ui.WarnBrush));
+                nextLabel = "🤖 Sota の画面でつなぐ";
+                next = () => Main.Navigate(new SotaPage(returnToMeasure: true));
             }
             else if (!sota.Camera.IsRunning)
             {
-                var status = Ui.Text("", 19);
-                root.Children.Add(Ui.Card(Ui.Text("つながっています。カメラの映像をつけてください(判定に使います)。", 20)));
-                root.Children.Add(Ui.Primary("📷 カメラをつける", async () =>
+                info = Ui.Card(Ui.Text("つながっています。カメラの映像をつけてください(判定に使います)。", 20));
+                nextLabel = "📷 カメラをつける";
+                next = async () =>
                 {
                     string host = AppSettingsStore.Current.SotaHost ?? "";
                     string? err = await sota.Camera.StartAsync(SotaService.CameraUrl(host));
                     if (err != null) { status.Text = err; status.Foreground = Ui.WarnBrush; return; }
                     sota.NotifyChanged();
-                }));
-                root.Children.Add(status);
+                };
             }
             else
             {
                 _sotaLiveText = Ui.Text("", 24, null, FontWeights.Bold);
-                root.Children.Add(Ui.Primary("▶ 次へ", () => Show(Stage.Ready)));
-                root.Children.Add(new Border { Height = 14 });
-                root.Children.Add(Ui.Card(_sotaLiveText));
-                root.Children.Add(Ui.Text("患者さんに Sota を見てもらい、「見ている」と出るかを確かめてから進んでください。", 18, Ui.DimBrush));
+                info = Ui.Stack(Ui.Card(_sotaLiveText),
+                    Ui.Text("患者さんに Sota を見てもらい、「見ている」と出るかを確かめてから進んでください。", 18, Ui.DimBrush));
+                nextLabel = "▶ 次へ";
+                next = () => Show(Stage.Ready);
             }
+            root.Children.Add(info);
+            root.Children.Add(new Border { Height = 10 });
+            root.Children.Add(Ui.Primary(nextLabel, next));
+            root.Children.Add(status);
+            root.Children.Add(new Border { Height = 10 });
             root.Children.Add(Ui.Sub("← 種類を選び直す", () => Show(Stage.Kind)));
         }
 
@@ -364,7 +390,9 @@ namespace EyeContact
             start.IsEnabled = problem == null;
             root.Children.Add(start);
             root.Children.Add(new Border { Height = 14 });
-            root.Children.Add(Ui.Sub(kind.UsesSota ? "← Sota の準備に戻る" : "← 較正に戻る", () => Show(Stage.Prepare)));
+            root.Children.Add(Ui.Row(
+                Ui.Sub(kind.UsesSota ? "← Sota の準備に戻る" : "← 較正に戻る", () => Show(Stage.Prepare)),
+                Ui.Sub("🔁 記録しないで流れを確かめる(練習)", () => _ = StartAsync(rehearsal: true))));
         }
 
         /// <summary>始められない理由(無ければ null)。</summary>
@@ -382,15 +410,22 @@ namespace EyeContact
             return null;
         }
 
-        private async Task StartAsync()
+        /// <summary>
+        /// 記録しないで流れだけ確かめる(練習)。合図・残り秒数・自動で止まる・終わりの音は本番と同じで、データは残さない。
+        /// 患者さんに流れを分かってもらう・機器がない所で手順を覚えるのに使う。
+        /// </summary>
+        private bool _rehearsal;
+
+        private async Task StartAsync(bool rehearsal = false)
         {
             var kind = _kind!;
             if (_countingDown || _stage == Stage.Running) return;
-            if (ReadyProblem() is string p) { MessageBox.Show(Main, p, "始められません"); return; }
+            if (!rehearsal && ReadyProblem() is string p) { MessageBox.Show(Main, p, "始められません"); return; }
+            _rehearsal = rehearsal;
             _plannedSec = MeasureKinds.DurationSec(kind);
 
             // 記録の準備(eyeTrack.exe は数え始める前に起動しておく。起動に 1 秒ほどかかるため)
-            if (kind.UsesEt5)
+            if (kind.UsesEt5 && !rehearsal)
             {
                 string? err = EyeTrackRecorder.Shared.EnsureStarted();
                 if (err != null) { MessageBox.Show(Main, err, "Eye Tracker 5 の記録を始められません", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
@@ -398,7 +433,7 @@ namespace EyeContact
 
             // 患者さんの画面(別のモニタがあるとき・画像や動画を出すとき)
             var monitor = PatientScreen.PatientMonitor(Main, out bool same);
-            bool usePatientScreen = !kind.UsesSota && (!same || kind.UsesMedia);
+            bool usePatientScreen = !kind.UsesSota && (!same || kind.UsesMedia) && !(rehearsal && kind.UsesMedia && ReadyProblem() != null);
             if (usePatientScreen)
             {
                 _patientScreen = new PatientScreen(monitor, Main);
@@ -443,6 +478,12 @@ namespace EyeContact
             var kind = _kind!;
             string id = Main.PatientId!;
             _startedAt = DateTime.Now;
+            if (_rehearsal)
+            {
+                _patientScreen?.PlayVideo();
+                StartClock();
+                return;
+            }
             (_targets, _infoPath) = PatientStore.ResolveMeasurement(id, kind, _startedAt);
             _sotaSamples = _sotaLooking = _sotaFace = 0;
             _sotaVideo = null;
@@ -474,7 +515,11 @@ namespace EyeContact
                 }
             }
             _patientScreen?.PlayVideo();
+            StartClock();
+        }
 
+        private void StartClock()
+        {
             _runClock = Stopwatch.StartNew();
             _runTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
             _runTimer.Tick += RunTick;
@@ -508,7 +553,7 @@ namespace EyeContact
 
         private void BuildRunning(StackPanel root)
         {
-            root.Children.Add(Ui.Heading($"計測中 — {_kind!.Label}"));
+            root.Children.Add(Ui.Heading(_rehearsal ? $"練習中(記録していません) — {_kind!.Label}" : $"計測中 — {_kind!.Label}"));
             _bigText = new TextBlock { FontSize = 120, FontWeight = FontWeights.Bold, Foreground = Brushes.White, Margin = new Thickness(0, 10, 0, 10) };
             _subText = Ui.Text("", 22);
             root.Children.Add(_bigText);
@@ -516,7 +561,7 @@ namespace EyeContact
             root.Children.Add(Ui.Sub("■ 止める", () =>
             {
                 if (_countingDown) { _stopping = true; return; }
-                if (MessageBox.Show(Main, "途中で止めますか? ここまでのデータは保存します。", "計測を止める", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                if (MessageBox.Show(Main, _rehearsal ? "練習を止めますか?" : "途中で止めますか? ここまでのデータは保存します。", "計測を止める", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
                     _ = StopAsync(manual: true);
             }, Ui.Red));
             if (_patientScreen != null)
@@ -540,6 +585,14 @@ namespace EyeContact
             _patientScreen?.StopVideo();
             _patientScreen?.Close();
             _patientScreen = null;
+            if (_rehearsal)
+            {
+                _stopping = false;
+                _rehearsal = false;
+                Show(Stage.Ready);
+                MessageBox.Show(Main, "練習が終わりました(記録はしていません)。本番は「▶ 開始」です。", "練習", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
             if (_bigText != null) _bigText.Text = "保存しています…";
 
             try
@@ -684,7 +737,7 @@ namespace EyeContact
             if (info == null)
             {
                 root.Children.Add(Ui.Heading("保存できませんでした"));
-                root.Children.Add(Ui.Primary("▶ もう一度測る", () => Show(Stage.Kind)));
+                root.Children.Add(Ui.Sub("▶ もう一度測る", () => Show(Stage.Kind)));
                 return;
             }
             var kind = MeasureKinds.ByKey(info.Kind)!;
@@ -707,16 +760,21 @@ namespace EyeContact
                 var card = Ui.Card(warn);
                 card.Background = Ui.WarnBg;
                 root.Children.Add(card);
-                root.Children.Add(Ui.Primary("🔁 測り直す", () => Show(kind.UsesSota ? Stage.Prepare : Stage.Prepare)));
-                root.Children.Add(new Border { Height = 14 });
+            }
+            else
+            {
+                root.Children.Add(Ui.Heading("④ 保存しました"));
+            }
+            // 次に押すボタンは 1 つだけ(緑): 測り直しをすすめるときは「測り直す」、そうでなければ「次の計測へ」
+            root.Children.Add(Ui.Primary(retake ? "🔁 測り直す" : "▶ 次の計測へ", () => Show(retake ? Stage.Prepare : Stage.Kind)));
+            root.Children.Add(new Border { Height = 14 });
+            if (retake)
+            {
                 root.Children.Add(Ui.Sub("このまま残す(成績に記録する)", () => { WriteBook(info); Show(Stage.Done); }));
                 root.Children.Add(Ui.Text("「測り直す」を選んでも、今のデータはフォルダに残ります(成績の Excel には入れません)。", 16, Ui.DimBrush));
             }
             else
             {
-                root.Children.Add(Ui.Heading("④ 保存しました"));
-                root.Children.Add(Ui.Primary("▶ 次の計測へ", () => Show(Stage.Kind)));
-                root.Children.Add(new Border { Height = 14 });
                 root.Children.Add(Ui.Row(
                     Ui.Sub("👤 患者に見せる", () => ShowPatientResult(info)),
                     Ui.Sub("📊 結果を見る", () => Main.Navigate(new ResultsPage(info)))));
