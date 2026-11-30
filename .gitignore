@@ -21,3 +21,5 @@ gaze_data*.txt
 
 # Sota 本体からコピーしたライブラリ(ヴイストンの配布物なので入れない)
 sotaBridge/lib/
+
+__pycache__/

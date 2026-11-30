@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 評価用: 模擬の視線で、端の標的・目を細めたときに狙いどおり選べるかを数える(GazeTrainingCore をそのまま使う)。 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\GazeTrainingCore\GazeTrainingCore.csproj" />
+  </ItemGroup>
+</Project>
