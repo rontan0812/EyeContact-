@@ -70,8 +70,9 @@ namespace EyeContact
         }
 
         /// <summary>説明の文の動詞。マウスなら「カーソルを置く」、視線なら「見つめる」。</summary>
-        private string DoVerb => _input?.UseGaze == true ? "を見つめてください" : "にカーソルを置いてください";
-        private string DontVerb => _input?.UseGaze == true ? "見つめ続けないでください" : "カーソルを置かないでください";
+        // 患者の画面に出し、そのまま読み上げる文(PatientScripts)。専門の言葉を使わず、短くする。
+        private string DoVerb => _input?.UseGaze == true ? "じっと 見てください" : "矢印を 合わせてください";
+        private string DontVerb => _input?.UseGaze == true ? "見なくて いいです" : "そのままに してください";
 
         /// <summary>説明画面の「入力方式」選択(マウス / 視線)。視線を選ぶと Eye Tracker 5 の受信を始め、状態を下に出す。</summary>
         private void InputModeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -112,22 +113,22 @@ namespace EyeContact
             bool letters = _taskDef.StimulusKind == StimulusKind.LettersXTask;
             bool center = _taskDef.PositionMode == StimulusPositionMode.CenterFixed;
 
-            string place = center ? "画面中央に大きく" : "画面のいろいろな位置に";
+            string place = center ? "まん中に" : "いろいろな 所に";
             if (letters)
             {
                 TargetSampleHost.Content = CreateLetterVisual(_taskDef.TargetLetter, 26);
                 NonTargetSampleHost.Content = CreateLetterVisual(string.Join(" ", _taskDef.NonTargetLetters), 20);
-                TargetSampleText.Text = $"「{_taskDef.TargetLetter}」が出たら、その場所{DoVerb}";
-                NonTargetSampleText.Text = $"「{_taskDef.TargetLetter}」以外の文字が出ても{DontVerb}";
-                IntroText.Text = $"{place} K R X M の文字が1つずつ表示されます（X課題）。";
+                TargetSampleText.Text = $"「{_taskDef.TargetLetter}」が 出たら、{DoVerb}";
+                NonTargetSampleText.Text = $"ほかの 文字は {DontVerb}";
+                IntroText.Text = $"{place} 文字が 1つずつ 出ます。";
             }
             else
             {
                 TargetSampleHost.Content = new Ellipse { Width = 28, Height = 28, Fill = ToBrush(_taskDef.TargetAppearance.ColorHex) };
                 NonTargetSampleHost.Content = new Ellipse { Width = 28, Height = 28, Fill = ToBrush(_taskDef.NonTargetAppearance.ColorHex) };
-                TargetSampleText.Text = $"この色が出たら、その場所{DoVerb}";
-                NonTargetSampleText.Text = $"この色が出ても{DontVerb}";
-                IntroText.Text = $"{place} 丸い刺激が次々と表示されます。";
+                TargetSampleText.Text = $"この色が 出たら、{DoVerb}";
+                NonTargetSampleText.Text = $"この色は {DontVerb}";
+                IntroText.Text = $"{place} 丸が つぎつぎに 出ます。";
             }
         }
 

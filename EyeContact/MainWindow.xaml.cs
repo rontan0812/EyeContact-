@@ -56,6 +56,19 @@ namespace EyeContact
             Navigate(new HomePage());
         }
 
+        /// <summary>説明書(docs/manual/index.html。ビルドで exe の隣の manual\ に写る)を、ふだんのブラウザで開く。</summary>
+        private void ManualButton_Click(object sender, RoutedEventArgs e)
+        {
+            string path = System.IO.Path.Combine(AppContext.BaseDirectory, "manual", "index.html");
+            if (!System.IO.File.Exists(path))
+            {
+                MessageBox.Show(this, "説明書が見つかりません: " + path, "説明書", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true }); }
+            catch (Exception ex) { MessageBox.Show(this, "説明書を開けませんでした: " + ex.Message, "説明書", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        }
+
         private void HomeButton_Click(object sender, RoutedEventArgs e)
         {
             string? reason = _page?.CannotLeaveReason;

@@ -16,15 +16,14 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <!-- RulesPanel: 2 モニターのとき、設定の枠(SettingsPanel)を外した残りがゲームの画面のルールになる(TrainingScreen)。 -->
             <StackPanel Name="RulesPanel" Margin="0,16,0,16" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="806">
-                <TextBlock Text="後出しじゃんけん" FontSize="34" FontWeight="Bold" Foreground="White"
+                <TextBlock Text="後出しじゃんけん" FontSize="40" FontWeight="Bold" Foreground="White"
                            HorizontalAlignment="Center" Margin="0,0,0,16"/>
 
-                <TextBlock Foreground="#DCDCDC" FontSize="19" HorizontalAlignment="Center"
+                <TextBlock Foreground="#DCDCDC" FontSize="32" HorizontalAlignment="Center"
                            TextAlignment="Center" Margin="0,0,0,20" TextWrapping="Wrap">
-                    <Run Text="コンピュータが手（グー・チョキ・パー）を出します。"/><LineBreak/>
-                    <Run Text="画面の指示（"/><Run Text="勝ってください / 負けてください / あいこにしてください" FontWeight="Bold" Foreground="White"/><Run Text="）どおりの結果になる手を選んでください。"/><LineBreak/>
-                    <Run Text="下の3つの選択エリアのうち、出したい手の上に "/><Run x:Name="DwellRun" Text="0.5秒" FontWeight="Bold" Foreground="White"/><Run x:Name="PointVerbRun" Text=" カーソルを止めると"/><Run Text="「出す」ことになります。"/><LineBreak/>
-                    <Run Text="回答すると自動で次の問題に進みます。" Foreground="#AAAAAA"/>
+                    <Run Text="画面の 言うとおりに なる 手を 出してください。"/><LineBreak/>
+                    <Run Text="(勝つ・負ける・あいこ)" Foreground="#AAAAAA"/><LineBreak/>
+                    <Run Text="出したい 手に "/><Run x:Name="PointVerbRun" Text="矢印を 合わせます。"/>
                 </TextBlock>
 
                 <Border Name="SettingsPanel" Background="#2D2D30" BorderBrush="#3E3E42" BorderThickness="1" Padding="16" Margin="0,0,0,20">

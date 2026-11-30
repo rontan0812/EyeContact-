@@ -16,14 +16,13 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <!-- RulesPanel: 2 モニターのとき、設定の枠(SettingsPanel)を外した残りがゲームの画面のルールになる(TrainingScreen)。 -->
             <StackPanel Name="RulesPanel" Margin="0,16,0,16" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="806">
-                <TextBlock Text="神経衰弱" FontSize="34" FontWeight="Bold" Foreground="White"
+                <TextBlock Text="神経衰弱" FontSize="40" FontWeight="Bold" Foreground="White"
                            HorizontalAlignment="Center" Margin="0,0,0,16"/>
 
-                <TextBlock Foreground="#DCDCDC" FontSize="19" HorizontalAlignment="Center"
+                <TextBlock Foreground="#DCDCDC" FontSize="32" HorizontalAlignment="Center"
                            TextAlignment="Center" Margin="0,0,0,20" TextWrapping="Wrap">
-                    <Run Text="裏向きのカードが並びます。カードの上に "/><Run x:Name="DwellRun" Text="0.5秒" FontWeight="Bold" Foreground="White"/><Run x:Name="PointVerbRun" Text=" カーソルを止めると"/><Run Text="めくれます。"/><LineBreak/>
-                    <Run Text="2枚めくって同じ数字ならそのまま、違えば少し見えてから裏に戻ります。"/><LineBreak/>
-                    <Run Text="すべてのペアをそろえたら終了です（時間制限はありません）。" Foreground="#AAAAAA"/>
+                    <Run Text="カードに "/><Run x:Name="PointVerbRun" Text="矢印を 合わせると"/><Run Text=" めくれます。"/><LineBreak/>
+                    <Run Text="同じ カードを 2枚 そろえてください。"/>
                 </TextBlock>
 
                 <Border Name="SettingsPanel" Background="#2D2D30" BorderBrush="#3E3E42" BorderThickness="1" Padding="16" Margin="0,0,0,20">

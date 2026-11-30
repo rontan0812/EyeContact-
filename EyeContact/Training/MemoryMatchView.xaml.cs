@@ -83,7 +83,7 @@ namespace EyeContact
                 _useGazeInput = tag == "Gaze";
             _input?.OnModeChanged();
             if (PointVerbRun != null)
-                PointVerbRun.Text = _input?.UseGaze == true ? " 見つめる(視線を止める)と" : " カーソルを止めると";
+                PointVerbRun.Text = _input?.UseGaze == true ? "じっと 目を 止めると" : "矢印を 合わせると";
         }
 
         private void CardCountCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -111,8 +111,6 @@ namespace EyeContact
 
         private void SyncDwellRun()
         {
-            if (DwellRun != null)
-                DwellRun.Text = $"{_def.DwellSec.ToString("0.#", CultureInfo.InvariantCulture)}秒";
         }
 
         // ---- 開始 / 進行 ----

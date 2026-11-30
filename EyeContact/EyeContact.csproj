@@ -43,6 +43,13 @@
     </None>
   </ItemGroup>
 
+  <!-- 説明書(画像入り)。アプリの上の帯の「❓ 説明書」で開く。 -->
+  <ItemGroup>
+    <None Include="..\docs\manual\**\*" LinkBase="manual">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
   <!-- 顔の検出(Sota を見ているかの判定)。OpenCV Zoo の YuNet(MIT)。 -->
   <ItemGroup>
     <None Include="..\FaceModels\face_detection_yunet_2023mar.onnx" Link="FaceModels\face_detection_yunet_2023mar.onnx">
