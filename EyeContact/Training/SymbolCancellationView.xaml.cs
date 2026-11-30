@@ -146,6 +146,26 @@ namespace EyeContact
             }
         }
 
+        private void SymbolSizeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (SymbolSizeCombo.SelectedItem is ComboBoxItem item && item.Tag is string tag &&
+                double.TryParse(tag, NumberStyles.Float, CultureInfo.InvariantCulture, out double scale) && scale > 0)
+            {
+                _def.SymbolSizeScale = scale;
+                UpdateInfoText();
+            }
+        }
+
+        private void JitterCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (JitterCombo.SelectedItem is ComboBoxItem item && item.Tag is string tag &&
+                double.TryParse(tag, NumberStyles.Float, CultureInfo.InvariantCulture, out double jitter) && jitter >= 0)
+            {
+                _def.PositionJitter = jitter;
+                UpdateInfoText();
+            }
+        }
+
         private void TargetRatioCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (TargetRatioCombo.SelectedItem is ComboBoxItem item && item.Tag is string tag &&
@@ -172,7 +192,9 @@ namespace EyeContact
             if (InfoText == null) return;
             int n = Math.Max(_def.Columns, 1) * Math.Max(_def.Rows, 1);
             int targets = Math.Clamp((int)Math.Round(n * _def.TargetRatio), n > 0 ? 1 : 0, n);
-            InfoText.Text = $"記号 {n} 個中、ターゲットは約 {targets} 個です。";
+            string size = _def.SymbolSizeScale > 1.05 ? "大きい" : _def.SymbolSizeScale < 0.95 ? "小さい" : "ふつう";
+            string jitter = _def.PositionJitter <= 0 ? "なし" : _def.PositionJitter < 0.25 ? "少し" : "大きい";
+            InfoText.Text = $"難しさ: 記号 {n} 個(消す記号 約 {targets} 個)・大きさ {size}・ばらつき {jitter}";
         }
 
         private void RefreshPreview()
@@ -317,6 +339,7 @@ namespace EyeContact
             // 視線のときは記号を小さめに描く(当たりは記号の間隔に合わせて広いまま)。的が小さいと記号の中心を見るので、
             // 見ていた所が記号の中心に集まり、課題中のずれ直し(消せた記号の中心と見ていた所の差)が確かになる。
             if (_task.GazeCumulativeDwell) sizePx *= _def.GazeSymbolScale;
+            sizePx *= _def.SymbolSizeScale;   // 難しさの設定(記号の大きさ)
             sizePx = Math.Max(sizePx, 14);
 
             foreach (var cell in _task.Cells)
