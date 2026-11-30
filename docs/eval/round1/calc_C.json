@@ -1,0 +1,151 @@
+{
+  "countdown": {
+    "seconds": 3,
+    "tick_sound": true,
+    "start_sound": true,
+    "black": true,
+    "c_count": 1.0,
+    "c_sound": 1.0
+  },
+  "manual": {
+    "screen_images": 12,
+    "c": 1.0
+  },
+  "retake": {
+    "thresholds_in_code": true,
+    "tests": true,
+    "c": 1.0
+  },
+  "rules": {
+    "chars": {
+      "持続性注意": 46,
+      "記号抹消": 38,
+      "後出しじゃんけん": 55,
+      "神経衰弱": 41
+    },
+    "mean_chars": 45.0,
+    "c_length": 1.0,
+    "jargon": {
+      "持続性注意": [],
+      "記号抹消": [],
+      "後出しじゃんけん": [],
+      "神経衰弱": []
+    },
+    "jargon_kinds": 0,
+    "c_jargon": 1.0
+  },
+  "patient_result": {
+    "jargon": [
+      "AOI"
+    ],
+    "c": 0.75
+  },
+  "min_length": {
+    "sec": {
+      "持続性注意": 10,
+      "記号抹消": 10,
+      "後出しじゃんけん": 20,
+      "神経衰弱": 60
+    },
+    "c": 1.0
+  },
+  "gaze_sim": {
+    "default": {
+      "symbol_edge": {
+        "ok_mean": 0.949,
+        "ok_min": 0.944,
+        "ok_max": 0.956,
+        "wrong_mean": 0,
+        "wrong_max": 0,
+        "sec_mean": 0.87
+      },
+      "memory_edge": {
+        "ok_mean": 1,
+        "ok_min": 1,
+        "ok_max": 1,
+        "wrong_mean": 0,
+        "wrong_max": 0,
+        "sec_mean": 0.8
+      },
+      "symbol_squint": {
+        "ok_mean": 1,
+        "ok_min": 1,
+        "ok_max": 1,
+        "wrong_mean": 0,
+        "wrong_max": 0,
+        "sec_mean": 0.86
+      },
+      "memory_squint": {
+        "ok_mean": 1,
+        "ok_min": 1,
+        "ok_max": 1,
+        "wrong_mean": 0,
+        "wrong_max": 0,
+        "sec_mean": 0.81
+      },
+      "settings": {
+        "symCols": 10,
+        "symRows": 6,
+        "memCols": 4,
+        "memRows": 4,
+        "edgeMargin": 0.1,
+        "edgeHit": 0.04,
+        "trialSec": 4,
+        "hz": 60,
+        "groups": 5,
+        "seedsPerGroup": 20
+      }
+    },
+    "dense": {
+      "symbol_edge": {
+        "ok_mean": 0.793,
+        "ok_min": 0.769,
+        "ok_max": 0.812,
+        "wrong_mean": 0.077,
+        "wrong_max": 0.094,
+        "sec_mean": 0.99
+      },
+      "memory_edge": {
+        "ok_mean": 1,
+        "ok_min": 1,
+        "ok_max": 1,
+        "wrong_mean": 0,
+        "wrong_max": 0,
+        "sec_mean": 0.8
+      },
+      "symbol_squint": {
+        "ok_mean": 0.608,
+        "ok_min": 0.59,
+        "ok_max": 0.62,
+        "wrong_mean": 0.08,
+        "wrong_max": 0.11,
+        "sec_mean": 1.1
+      },
+      "memory_squint": {
+        "ok_mean": 1,
+        "ok_min": 1,
+        "ok_max": 1,
+        "wrong_mean": 0,
+        "wrong_max": 0,
+        "sec_mean": 0.81
+      },
+      "settings": {
+        "symCols": 12,
+        "symRows": 7,
+        "memCols": 6,
+        "memRows": 5,
+        "edgeMargin": 0.1,
+        "edgeHit": 0.04,
+        "trialSec": 4,
+        "hz": 60,
+        "groups": 5,
+        "seedsPerGroup": 20
+      }
+    },
+    "c4_c1": 0.997,
+    "c4_c2": 1.0,
+    "c4_c3": 0.0,
+    "c4_c4": 0.847,
+    "c5_c1": 1.0
+  }
+}

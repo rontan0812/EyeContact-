@@ -1,0 +1,455 @@
+{
+ "案A": {
+  "A1": {
+   "c": {
+    "c2": 1
+   },
+   "imp": null,
+   "why": "0.全体の一覧で全段階の主ボタンが 0〜1 個(BuildCalibrate/BuildDone/BuildSotaPrepare とも 1 個)。MeasurePage.cs のコメントでも「次に押すボタンは 1 つだけ(緑)」。"
+  },
+  "A2": {
+   "c": {
+    "c1": 1,
+    "c3": 0.5
+   },
+   "imp": 0.75,
+   "why": "docs/manual/index.html(6400 文字・画像 13)と S01〜S14 の画像があり、MainWindow.xaml.cs:59 で説明書を開ける。画像は患者 ID から結果まで並ぶが、本文に通しの流れが書かれているかは事実シートから確かめられないので c3 は一部。"
+  },
+  "A3": {
+   "c": {
+    "c1": 1,
+    "c2": 1,
+    "c3": 1
+   },
+   "imp": 0.75,
+   "why": "PatientScripts.cs:4-20 に計測の種類ごと・較正の教示文を 1 か所に決め、ゲームはルールの文そのもの(:6)。MeasurePage.cs:273 の ScriptCard で画面に出し、説明書にも同じ文を載せると明記。"
+  },
+  "B1": {
+   "c": {
+    "c3": 1
+   },
+   "imp": null,
+   "why": "MeasurePage.cs:464-465 のカウントダウンの後、:473 で Begin()、:494 で記録を始める。"
+  },
+  "B2": {
+   "c": {
+    "c2": 1,
+    "c3": 1,
+    "c4": 1
+   },
+   "imp": null,
+   "why": "MeasurePage.cs:549 で残り 0 で自動停止。AppSettings.cs:36 の MeasureDurationSec に種類ごとに保存(:372)。MeasurePage.cs:584 Chime.End() で終わりの音。"
+  },
+  "B3": {
+   "c": {
+    "c1": 1,
+    "c3": 1
+   },
+   "imp": null,
+   "why": "AppSettings.cs:45 CalibrationMode 既定 \"5\"、CalibrationService.cs:48 で選んだ方法を保存。"
+  },
+  "B4": {
+   "c": {
+    "c1": 1,
+    "c3": 1,
+    "c4": 1
+   },
+   "imp": 0.75,
+   "why": "MeasurePage.cs:235 「視線を確かめる(見ている所に輪)」。CalibrationService.cs:429/441 で失敗理由と次の手(一瞬・1 点・座る位置)。一瞬(6 点)較正と測り直しのおすすめあり。"
+  },
+  "C1": {
+   "c": {
+    "c1": 1,
+    "c2": 1,
+    "c4": 0.5
+   },
+   "imp": 0.75,
+   "why": "4 ゲームすべてに PracticeButton(結果は残りません)、TrainingPage.cs:13 で練習は保存しない。TrainingPage.cs:277/287 で練習後の扱い(_practiced)はあるが、本番へ進む案内の文は事実シートに無い。"
+  },
+  "C2": {
+   "c": {
+    "c1": 1
+   },
+   "imp": null,
+   "why": "MeasurePage.cs:278 「🔊 読み上げる」ボタン、PatientScripts.cs:6 でゲームの読み上げる文はルールの文(RulesText)と定める。"
+  },
+  "C3": {
+   "c": {
+    "c4": 1
+   },
+   "imp": null,
+   "why": "4 ゲームとも if (!practice && !await Screen.CountdownAsync()) で本番だけ数える。"
+  },
+  "C4": {
+   "c": {},
+   "imp": 0.5,
+   "why": "GazePipeline.cs:86-98 に端の余白 0.10・当たりの拡張 0.04 はあるが、端の標的を狙いどおり選べたかの確認は事実シートに無い。"
+  },
+  "C5": {
+   "c": {
+    "c2": 1,
+    "c3": 0.5
+   },
+   "imp": 0.5,
+   "why": "GazePipeline.cs:76-82・112-116 で累積注視(猶予 0.6 秒・ゆっくり減る)。選ぶまでの時間 0.6〜1.2 秒と瞬きの保持 0.25 秒はあるが、目を細めた人向けに当たりを広げた根拠は無い。"
+  },
+  "C6": {
+   "c": {
+    "c3": 1
+   },
+   "imp": null,
+   "why": "TrainingScreen.cs:256-266 EnterSplit で設定・開始・中断・結果を操作の画面へ移す。"
+  },
+  "C7": {
+   "c": {
+    "c2": 1,
+    "c3": 1,
+    "c4": 1
+   },
+   "imp": 0.75,
+   "why": "GazePipeline.cs:58 見失ったら課題の時計を止める。計測秒数は種類ごとに変えられる(MeasurePage.cs:366)。TrainingPage.cs:42-59 でその日の合計時間と休みの目安・休みのすすめ。"
+  },
+  "C8": {
+   "c": {
+    "c1": 1,
+    "c2": 1,
+    "c3": 1
+   },
+   "imp": 1,
+   "why": "SymbolCancellationView.xaml:73-93 にグリッドの大きさ・記号の大きさ・配置のばらつきの選択があり、設定の欄に出ている。"
+  },
+  "D1": {
+   "c": {
+    "c3": 1,
+    "c4": 1
+   },
+   "imp": null,
+   "why": "MeasurePage.cs:797/812-817 と TrainingPage.cs:401-413 で PatientResultText.Change(前回より…)を計測・ゲームの両方で出す。"
+  },
+  "D2": {
+   "c": {
+    "c1": 1,
+    "c2": 1,
+    "c3": 1
+   },
+   "imp": null,
+   "why": "MeasurePage.cs:728・TrainingPage.cs:381 で ResultBook.Append(自動保存)、ResultsPage.cs:654 前回との比較、:115 Excel に保存。"
+  },
+  "D3": {
+   "c": {
+    "c2": 1,
+    "c3": 1,
+    "c4": 1
+   },
+   "imp": null,
+   "why": "SotaService.cs:9-49「つなぐ」1 つで SSH 起動して接続。MainWindow.xaml.cs:173 等に原因と次の手。Et5Monitor.cs:62-80 で自動で調べて Remember。"
+  },
+  "more": [
+   "説明書(docs/manual)に、患者 ID の選択→計測/ゲーム→結果の自動保存・Excel までを番号付きの 1 本の流れとして本文で書き、各手順に該当する画像を並べる",
+   "練習が終わったら操作の画面に「練習が終わりました。次は ▶ 開始(本番)」の案内を出し、主ボタンを本番の開始に切り替える",
+   "C4・C5 の効き目を示す: 端の標的・目を細めた状態での選択テスト(当たりの広さ・選ぶまでの時間を細めた目向けに調整した根拠)を残す"
+  ]
+ },
+ "案B": {
+  "A1": {
+   "c": {
+    "c2": 0
+   },
+   "imp": null,
+   "why": "MeasurePage.cs の BuildCalibrate・BuildSotaPrepare・BuildDone で主ボタン(緑)が 3 個ずつ同時に出る。"
+  },
+  "A2": {
+   "c": {
+    "c1": 0,
+    "c3": 0
+   },
+   "imp": 0,
+   "why": "説明書・画像は「(見つからない)」、アプリから説明書を開く所も「(見つからない)」。README.md は画像 0 で、通しの流れの根拠も無い。"
+  },
+  "A3": {
+   "c": {
+    "c1": 0.5,
+    "c2": 0,
+    "c3": 0.5
+   },
+   "imp": 0.25,
+   "why": "PatientScripts が無い。ゲームは患者の画面のルール文を RuleSpeaker で読み上げるので文は一応決まっているが、「ディストラクタ」「誤抹消」など読み上げ用の文になっていない。計測は操作の説明文(MeasurePage.cs:313-316・207)だけで教示文が無い。"
+  },
+  "B1": {
+   "c": {
+    "c3": 1
+   },
+   "imp": null,
+   "why": "MeasurePage.cs:409-410 のカウントダウンの後、:418 で Begin()、:433 で記録を始める。"
+  },
+  "B2": {
+   "c": {
+    "c2": 1,
+    "c3": 1,
+    "c4": 1
+   },
+   "imp": null,
+   "why": "MeasurePage.cs:484 で残り 0 で自動停止。MeasureDurationSec に種類ごとに保存(:326)。MeasurePage.cs:519 Chime.End()。"
+  },
+  "B3": {
+   "c": {
+    "c1": 1,
+    "c3": 1
+   },
+   "imp": null,
+   "why": "AppSettings.cs:45 CalibrationMode 既定 \"5\"、CalibrationService.cs:48 で選んだ方法を保存。"
+  },
+  "B4": {
+   "c": {
+    "c1": 1,
+    "c3": 1,
+    "c4": 1
+   },
+   "imp": 0.75,
+   "why": "MeasurePage.cs:218/229 「視線を確かめる(見ている所に輪)」。CalibrationService.cs:429/441 で失敗理由と次の手。一瞬(6 点)較正と測り直しのおすすめあり。"
+  },
+  "C1": {
+   "c": {
+    "c1": 1,
+    "c2": 1,
+    "c4": 0
+   },
+   "imp": 0.75,
+   "why": "4 ゲームすべてに PracticeButton(結果は残りません)、TrainingPage.cs:13 で練習は保存しない。練習後は説明の画面に戻るだけで、本番へ進む案内の根拠は無い(TrainingPage.cs:218 のみ)。"
+  },
+  "C2": {
+   "c": {
+    "c1": 1
+   },
+   "imp": null,
+   "why": "RuleSpeaker.cs:12-50 でトレーニングのルールを Windows の音声合成で読み上げる(各 View に読み上げあり)。"
+  },
+  "C3": {
+   "c": {
+    "c4": 1
+   },
+   "imp": null,
+   "why": "4 ゲームとも if (!practice && !await Screen.CountdownAsync()) で本番だけ数える。"
+  },
+  "C4": {
+   "c": {},
+   "imp": 0.5,
+   "why": "GazePipeline.cs:86-98 に端の余白 0.10・当たりの拡張 0.04 はあるが、端の標的を狙いどおり選べたかの確認は事実シートに無い。"
+  },
+  "C5": {
+   "c": {
+    "c2": 1,
+    "c3": 0.5
+   },
+   "imp": 0.5,
+   "why": "GazePipeline.cs:76-82・112-116 で累積注視(猶予 0.6 秒・ゆっくり減る)。選ぶまでの時間 0.6〜1.2 秒と瞬きの保持 0.25 秒はあるが、目を細めた人向けに当たりを広げた根拠は無い。"
+  },
+  "C6": {
+   "c": {
+    "c3": 1
+   },
+   "imp": null,
+   "why": "TrainingScreen.cs:256-266 EnterSplit で設定・開始・中断・結果を操作の画面へ移す。"
+  },
+  "C7": {
+   "c": {
+    "c2": 1,
+    "c3": 1,
+    "c4": 0
+   },
+   "imp": 0.5,
+   "why": "GazePipeline.cs:58 見失ったら課題の時計を止める。計測秒数は種類ごとに変えられる(MeasurePage.cs:320)。「休み・長さの目安」は較正のずれの目安だけで、休みを入れる手立ては無い。"
+  },
+  "C8": {
+   "c": {
+    "c1": 1,
+    "c2": 0,
+    "c3": 0
+   },
+   "imp": 0.25,
+   "why": "設定の欄はグリッドの大きさ(記号の数)だけ。SymbolCancellationTask.cs:56-63・384 は記号を大きくしない処理で、大きさ・配置のばらつきを選ぶ欄は無い。"
+  },
+  "D1": {
+   "c": {
+    "c3": 1,
+    "c4": 1
+   },
+   "imp": null,
+   "why": "MeasurePage.cs:719/734-739 と TrainingPage.cs:311-323 で PatientResultText.Change を計測・ゲームの両方で出す。"
+  },
+  "D2": {
+   "c": {
+    "c1": 1,
+    "c2": 1,
+    "c3": 1
+   },
+   "imp": null,
+   "why": "MeasurePage.cs:655・TrainingPage.cs:291 で ResultBook.Append(自動保存)、ResultsPage.cs:654 前回との比較、:115 Excel に保存。"
+  },
+  "D3": {
+   "c": {
+    "c2": 1,
+    "c3": 1,
+    "c4": 1
+   },
+   "imp": null,
+   "why": "SotaService.cs:9-49「つなぐ」1 つで接続。Et5MonitorFinder.cs:56・EyeTrackRecorder.cs:64 等に原因と次の手。Et5Monitor.cs:62-80 で自動で調べて Remember。"
+  },
+  "more": [
+   "画像入りの説明書(docs/manual、各画面のスクリーンショット・患者 ID から保存までの通しの流れ)を作り、アプリの上の帯から開けるようにする",
+   "計測の較正・Sota の準備・終了の段階で主ボタン(緑)を 1 つに絞る(残りは控えめのボタンへ)",
+   "患者への伝え方を 1 か所(教示文)に決める: ゲームのルール文を短く平易に(「ディストラクタ」「0.5秒 カーソル」等を除く)、計測 4 種と較正の読み上げ文を加えて画面と説明書に載せる。あわせて記号の大きさ・配置のばらつきの設定と休みの目安を加える"
+  ]
+ },
+ "案C": {
+  "A1": {
+   "c": {
+    "c2": 1
+   },
+   "imp": null,
+   "why": "0.全体の一覧で全段階の主ボタンが 0〜1 個(案A と同じ構成)。MeasurePage の BuildCalibrate/BuildDone も主ボタン 1 個。"
+  },
+  "A2": {
+   "c": {
+    "c1": 1,
+    "c3": 0.5
+   },
+   "imp": 0.75,
+   "why": "docs/manual/index.html(6400 文字・画像 13)と S01〜S14 の画像があり、MainWindow.xaml.cs:59 で説明書を開ける。画像は患者 ID から結果まで並ぶが、本文に通しの流れが書かれているかは事実シートから確かめられないので c3 は一部。"
+  },
+  "A3": {
+   "c": {
+    "c1": 1,
+    "c2": 1,
+    "c3": 1
+   },
+   "imp": 0.75,
+   "why": "PatientScripts.cs:4-20 に計測の種類ごと・較正の教示文を 1 か所に決め、ゲームはルールの文そのもの(:6)。MeasurePage.cs:273 の ScriptCard で画面に出し、説明書にも同じ文を載せると明記。"
+  },
+  "B1": {
+   "c": {
+    "c3": 1
+   },
+   "imp": null,
+   "why": "MeasurePage.cs:464-465 のカウントダウンの後、:473 で Begin()、:494 で記録を始める。"
+  },
+  "B2": {
+   "c": {
+    "c2": 1,
+    "c3": 1,
+    "c4": 1
+   },
+   "imp": null,
+   "why": "MeasurePage.cs:549 で残り 0 で自動停止。AppSettings.cs:36 の MeasureDurationSec に種類ごとに保存(:372)。MeasurePage.cs:584 Chime.End() で終わりの音。"
+  },
+  "B3": {
+   "c": {
+    "c1": 1,
+    "c3": 1
+   },
+   "imp": null,
+   "why": "AppSettings.cs:45 CalibrationMode 既定 \"5\"、CalibrationService.cs:48 で選んだ方法を保存。"
+  },
+  "B4": {
+   "c": {
+    "c1": 1,
+    "c3": 1,
+    "c4": 1
+   },
+   "imp": 0.75,
+   "why": "MeasurePage.cs:235 「視線を確かめる(見ている所に輪)」。CalibrationService.cs:429/441 で失敗理由と次の手(一瞬・1 点・座る位置)。一瞬(6 点)較正と測り直しのおすすめあり。"
+  },
+  "C1": {
+   "c": {
+    "c1": 1,
+    "c2": 1,
+    "c4": 0.5
+   },
+   "imp": 0.75,
+   "why": "4 ゲームすべてに PracticeButton(結果は残りません)、TrainingPage.cs:13 で練習は保存しない。TrainingPage.cs:277/287 で練習後の扱い(_practiced)はあるが、本番へ進む案内の文は事実シートに無い。"
+  },
+  "C2": {
+   "c": {
+    "c1": 1
+   },
+   "imp": null,
+   "why": "MeasurePage.cs:278 「🔊 読み上げる」ボタン、PatientScripts.cs:6 でゲームの読み上げる文はルールの文(RulesText)と定める。"
+  },
+  "C3": {
+   "c": {
+    "c4": 1
+   },
+   "imp": null,
+   "why": "4 ゲームとも if (!practice && !await Screen.CountdownAsync()) で本番だけ数える。"
+  },
+  "C4": {
+   "c": {},
+   "imp": 0.5,
+   "why": "GazePipeline.cs:86-98 に端の余白 0.10・当たりの拡張 0.04 はあるが、端の標的を狙いどおり選べたかの確認は事実シートに無い。"
+  },
+  "C5": {
+   "c": {
+    "c2": 1,
+    "c3": 0.5
+   },
+   "imp": 0.5,
+   "why": "GazePipeline.cs:76-82・112-116 で累積注視(猶予 0.6 秒・ゆっくり減る)。選ぶまでの時間 0.6〜1.2 秒と瞬きの保持 0.25 秒はあるが、目を細めた人向けに当たりを広げた根拠は無い。"
+  },
+  "C6": {
+   "c": {
+    "c3": 1
+   },
+   "imp": null,
+   "why": "TrainingScreen.cs:256-266 EnterSplit で設定・開始・中断・結果を操作の画面へ移す。"
+  },
+  "C7": {
+   "c": {
+    "c2": 1,
+    "c3": 1,
+    "c4": 1
+   },
+   "imp": 0.75,
+   "why": "GazePipeline.cs:58 見失ったら課題の時計を止める。計測秒数は種類ごとに変えられる(MeasurePage.cs:366)。TrainingPage.cs:42-59 でその日の合計時間と休みの目安・休みのすすめ。"
+  },
+  "C8": {
+   "c": {
+    "c1": 1,
+    "c2": 1,
+    "c3": 1
+   },
+   "imp": 1,
+   "why": "SymbolCancellationView.xaml:73-93 にグリッドの大きさ・記号の大きさ・配置のばらつきの選択があり、設定の欄に出ている。"
+  },
+  "D1": {
+   "c": {
+    "c3": 1,
+    "c4": 1
+   },
+   "imp": null,
+   "why": "MeasurePage.cs:797/812-817 と TrainingPage.cs:401-413 で PatientResultText.Change(前回より…)を計測・ゲームの両方で出す。"
+  },
+  "D2": {
+   "c": {
+    "c1": 1,
+    "c2": 1,
+    "c3": 1
+   },
+   "imp": null,
+   "why": "MeasurePage.cs:728・TrainingPage.cs:381 で ResultBook.Append(自動保存)、ResultsPage.cs:654 前回との比較、:115 Excel に保存。"
+  },
+  "D3": {
+   "c": {
+    "c2": 1,
+    "c3": 1,
+    "c4": 1
+   },
+   "imp": null,
+   "why": "SotaService.cs:9-49「つなぐ」1 つで SSH 起動して接続。MainWindow.xaml.cs:173 等に原因と次の手。Et5Monitor.cs:62-80 で自動で調べて Remember。"
+  },
+  "more": [
+   "説明書(docs/manual)に、患者 ID の選択→計測/ゲーム→結果の自動保存・Excel までを番号付きの 1 本の流れとして本文で書き、各手順に該当する画像を並べる",
+   "練習が終わったら操作の画面に「練習が終わりました。次は ▶ 開始(本番)」の案内を出し、主ボタンを本番の開始に切り替える",
+   "C4・C5 の効き目を示す: 端の標的・目を細めた状態での選択テスト(当たりの広さ・選ぶまでの時間を細めた目向けに調整した根拠)を残す"
+  ]
+ }
+}
