@@ -10,7 +10,7 @@
         </Grid.RowDefinitions>
 
         <!-- 上の帯: ホームへ戻る(どの画面でも同じ場所)・患者 ID・手順の案内・機器の状態 -->
-        <Border Grid.Row="0" Background="#252526" BorderBrush="#3E3E42" BorderThickness="0,0,0,1" Padding="12,8">
+        <Border Name="TopBar" Grid.Row="0" Background="#252526" BorderBrush="#3E3E42" BorderThickness="0,0,0,1" Padding="12,8">
             <!-- 1 行目: ホーム・患者・手順の案内・説明書。2 行目: 機器の状態(手順の案内が折り返して読みにくくならないように分ける) -->
             <StackPanel>
             <DockPanel LastChildFill="True">

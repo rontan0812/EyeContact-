@@ -19,7 +19,7 @@
                 <TextBlock Text="神経衰弱" FontSize="40" FontWeight="Bold" Foreground="White"
                            HorizontalAlignment="Center" Margin="0,0,0,16"/>
 
-                <TextBlock Foreground="#DCDCDC" FontSize="32" HorizontalAlignment="Center"
+                <TextBlock Foreground="#DCDCDC" FontSize="40" HorizontalAlignment="Center"
                            TextAlignment="Center" Margin="0,0,0,20" TextWrapping="Wrap">
                     <Run Text="カードに "/><Run x:Name="PointVerbRun" Text="矢印を 合わせると"/><Run Text=" めくれます。"/><LineBreak/>
                     <Run Text="同じ カードを 2枚 そろえてください。"/>

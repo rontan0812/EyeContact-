@@ -57,6 +57,21 @@ namespace EyeContact
         }
 
         /// <summary>説明書(docs/manual/index.html。ビルドで exe の隣の manual\ に写る)を、ふだんのブラウザで開く。</summary>
+        /// <summary>上の帯の下端の画面上の位置(DIP。確認用に患者の画面を右半分に出すとき、帯を隠さないために使う)。</summary>
+        public double TopBarBottom
+        {
+            get
+            {
+                try
+                {
+                    var px = TopBar.PointToScreen(new Point(0, TopBar.ActualHeight));
+                    var src = PresentationSource.FromVisual(this);
+                    return src?.CompositionTarget != null ? src.CompositionTarget.TransformFromDevice.Transform(px).Y : px.Y;
+                }
+                catch (InvalidOperationException) { return SystemParameters.WorkArea.Top; }
+            }
+        }
+
         private void ManualButton_Click(object sender, RoutedEventArgs e)
         {
             string path = System.IO.Path.Combine(AppContext.BaseDirectory, "manual", "index.html");

@@ -46,6 +46,7 @@ namespace EyeContact
         private DateTime? _taskStartedAt;
         /// <summary>このゲームの画面で練習をしたか(練習の後に「本番へ」の案内を出すため)。</summary>
         private bool _practiced;
+        private TextBlock? _scriptText;
 
         private static (double Sec, int Count) TodayUse(string? id) =>
             id != null && EyeUse.TryGetValue(id, out var u) && u.Day == DateTime.Today ? (u.Sec, u.Count) : (0, 0);
@@ -154,9 +155,11 @@ namespace EyeContact
             {
                 Rect wa = SystemParameters.WorkArea;
                 view.Width = wa.Width / 2;
-                view.Height = wa.Height;
+                // 上の帯(手順の案内・機器の状態)を隠さないように、患者の画面は帯の下から出す(確認用の 1 枚のとき)
+                double top = Math.Clamp(Main.TopBarBottom, wa.Top, wa.Top + wa.Height / 3);
+                view.Height = wa.Bottom - top;
                 view.Left = wa.Left + wa.Width / 2;
-                view.Top = wa.Top;
+                view.Top = top;
                 _where!.Text = "患者の画面: この画面の右半分(確認用。モニタが 1 枚のため)";
             }
             else
@@ -184,6 +187,11 @@ namespace EyeContact
             _where = Ui.Text("", 18, Ui.DimBrush);
 
             _settingsHost = new StackPanel();
+            // 患者さんに読み上げる文(右の患者の画面のルールと同じ文。「ルールを読み上げる」もこの文を読む)
+            _scriptText = Ui.Text("", 20, Brushes.White);
+            _settingsHost.Children.Add(Ui.Card(Ui.Stack(
+                Ui.Text("患者さんに読み上げる文(患者の画面のルールと同じ。🔊「ルールを読み上げる」でも読めます)", 16, Ui.DimBrush),
+                _scriptText)));
             _settingsHost.Children.Add(parts.Settings);
             if (parts.StartBar is Border startBorder)
             {
@@ -292,6 +300,11 @@ namespace EyeContact
         private void RefreshLive()
         {
             if (_screen == null || _livePanel == null) return;
+            if (_scriptText != null && _screen.Phase == TrainingPhase.Explain)
+            {
+                string script = _screen.RulesText();
+                if (_scriptText.Text != script) _scriptText.Text = script;
+            }
             if (_screen.IsCountingDown && _settingsScroll != null)
             {
                 _settingsScroll.Visibility = Visibility.Collapsed;
