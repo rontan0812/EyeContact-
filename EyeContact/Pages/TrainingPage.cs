@@ -27,7 +27,8 @@ namespace EyeContact
         private TextBlock? _title;
         private TextBlock? _where;
         private StackPanel? _settingsHost;
-        private ScrollViewer? _settingsScroll;
+        /// <summary>設定の段階に出す物(設定の欄はスクロールし、練習・開始のボタンは下に固定してスクロールしなくても見えるようにする)。</summary>
+        private FrameworkElement? _settingsScroll;
         private StackPanel? _livePanel;
         private ContentControl? _abortHost;
         private StackPanel? _resultHost;
@@ -43,6 +44,8 @@ namespace EyeContact
         /// <summary>休みをすすめる目安(分)。続けてこの長さを超えたら、操作の画面で休みをすすめる。</summary>
         public const double RestAfterMin = 10;
         private DateTime? _taskStartedAt;
+        /// <summary>このゲームの画面で練習をしたか(練習の後に「本番へ」の案内を出すため)。</summary>
+        private bool _practiced;
 
         private static (double Sec, int Count) TodayUse(string? id) =>
             id != null && EyeUse.TryGetValue(id, out var u) && u.Day == DateTime.Today ? (u.Sec, u.Count) : (0, 0);
@@ -166,6 +169,7 @@ namespace EyeContact
             view.Closed += (_, _) => EndSession(screen);
 
             _view = view;
+            _practiced = false;
             _screen = screen;
             screen.PhaseChanged += OnPhase;
             screen.CountdownChanged += _ => RefreshLive();
@@ -188,8 +192,11 @@ namespace EyeContact
             }
             parts.StartBar.HorizontalAlignment = HorizontalAlignment.Left;
             parts.StartBar.Margin = new Thickness(0, 4, 0, 0);
-            _settingsHost.Children.Add(parts.StartBar);
-            _settingsScroll = Ui.Scroll(_settingsHost);
+            var settingsArea = new DockPanel { LastChildFill = true };
+            DockPanel.SetDock(parts.StartBar, Dock.Bottom);
+            settingsArea.Children.Add(parts.StartBar);
+            settingsArea.Children.Add(Ui.Scroll(_settingsHost));
+            _settingsScroll = settingsArea;
 
             _livePanel = new StackPanel { Margin = new Thickness(0, 10, 0, 10) };
             parts.AbortButton.Width = double.NaN;
@@ -251,10 +258,13 @@ namespace EyeContact
                 _where!.Text = "練習中です(結果は残りません)。終わると設定の画面に戻ります。";
             else if (phase == TrainingPhase.Task)
                 _where!.Text = "ゲーム中です。下の値はリアルタイムで変わります。";
+            else if (phase == TrainingPhase.Explain && _practiced)
+                _where!.Text = "✅ 練習が終わりました(結果は残っていません)。患者さんがルールを分かったら、下の「▶ 開始」で本番です。";
             else if (phase == TrainingPhase.Explain)
                 _where!.Text = "設定を決めて、必要なら練習してから「▶ 開始」を押してください(3・2・1 のあと始まります)。";
             else if (phase == TrainingPhase.Result)
                 _where!.Text = "終わりました。患者の画面に結果が出ています。「閉じる」でゲームの一覧に戻ります。";
+            if (phase == TrainingPhase.Task && _screen.IsPractice) _practiced = true;
             if (phase == TrainingPhase.Task && !_screen.IsPractice && _taskStartedAt == null) _taskStartedAt = DateTime.Now;
             if (phase == TrainingPhase.Result)
             {

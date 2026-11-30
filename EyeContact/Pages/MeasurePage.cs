@@ -553,7 +553,7 @@ namespace EyeContact
 
         private void BuildRunning(StackPanel root)
         {
-            root.Children.Add(Ui.Heading($"計測中 — {_kind!.Label}"));
+            root.Children.Add(Ui.Heading(_rehearsal ? $"練習中(記録していません) — {_kind!.Label}" : $"計測中 — {_kind!.Label}"));
             _bigText = new TextBlock { FontSize = 120, FontWeight = FontWeights.Bold, Foreground = Brushes.White, Margin = new Thickness(0, 10, 0, 10) };
             _subText = Ui.Text("", 22);
             root.Children.Add(_bigText);
