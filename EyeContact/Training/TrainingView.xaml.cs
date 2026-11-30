@@ -25,12 +25,6 @@ namespace EyeContact
         private IPointerSource? _pointerSource;
         private TrainingInputController? _input;
 
-        // ---- 評価(自動撮影)用。人が使うときは使わない ----
-        /// <summary>課題を作る直前に設定(乱数の種・時間など)を差し替える。自動撮影で同じ盤面にするため。</summary>
-        internal Action<object>? EvalConfigure;
-        internal object? EvalTask => _task;
-        internal FrameworkElement EvalCanvas => StimulusCanvas;
-        internal void EvalStart() => StartTaskButton_Click(this, new RoutedEventArgs());
         private DispatcherTimer? _timer;
         private Stopwatch? _stopwatch;
 
@@ -220,7 +214,6 @@ namespace EyeContact
             ShowPanel(TaskPanel);
 
             // マウスならカーソル、視線なら Eye Tracker 5 の視線(ならして、瞬きの間は直前の点を保つ)。
-            EvalConfigure?.Invoke(_taskDef);
             _pointerSource = _input != null ? _input.CreateSource(StimulusCanvas) : new MouseCursorPointerSource(StimulusCanvas);
             _runDef = _taskDef;
             if (practice)

@@ -63,10 +63,10 @@ namespace EyeContact
             var root = new StackPanel { Margin = new Thickness(48, 28, 48, 28), MaxWidth = 1200, HorizontalAlignment = HorizontalAlignment.Left };
             root.Children.Add(Ui.Heading("① ゲームを選んでください"));
             var tiles = new WrapPanel();
-            tiles.Children.Add(Ui.Tile("持続性注意課題", "持続性注意\n目標が出たら見つめる(練習: 2 問)", () => Open(new TrainingView()), 520, 170));
-            tiles.Children.Add(Ui.Tile("記号抹消課題", "選択性注意\n決めた記号を探して消す(練習: 8 個で 2 個)", () => Open(new SymbolCancellationView()), 520, 170));
-            tiles.Children.Add(Ui.Tile("後出しじゃんけん", "抑制・ルールの切り替え\n指示どおりに出す(練習: 2 問)", () => Open(new DelayedRpsView()), 520, 170));
-            tiles.Children.Add(Ui.Tile("神経衰弱", "作業記憶\n同じ絵のカードをそろえる(練習: 4 枚)", () => Open(new MemoryMatchView()), 520, 170));
+            tiles.Children.Add(Ui.Tile("持続性注意課題", "持続性注意\n目標が出たら見つめる(練習: 2 問)", () => Open(() => new TrainingView()), 520, 170));
+            tiles.Children.Add(Ui.Tile("記号抹消課題", "選択性注意\n決めた記号を探して消す(練習: 8 個で 2 個)", () => Open(() => new SymbolCancellationView()), 520, 170));
+            tiles.Children.Add(Ui.Tile("後出しじゃんけん", "抑制・ルールの切り替え\n指示どおりに出す(練習: 2 問)", () => Open(() => new DelayedRpsView()), 520, 170));
+            tiles.Children.Add(Ui.Tile("神経衰弱", "作業記憶\n同じ絵のカードをそろえる(練習: 4 枚)", () => Open(() => new MemoryMatchView()), 520, 170));
             root.Children.Add(tiles);
             root.Children.Add(Ui.Text("視線で操作するときは、ゲームの設定の「入力方式」で「視線」を選び、そこで較正してください。", 17, Ui.DimBrush));
             _host.Children.Clear();
@@ -90,10 +90,13 @@ namespace EyeContact
             };
         }
 
-        private void Open(Window view)
+        private void Open(Func<Window> create)
         {
-            if (_view != null || view is not ITrainingScreenView sv) return;
+            if (_view != null) return;
+            // ゲームの画面を作る前に渡す(入力方式の欄に「🎯 視線の較正」を出すかを、作るときに決めるため)。
             PrepareGazeContext();
+            var view = create();
+            if (view is not ITrainingScreenView sv) return;
             view.Owner = Main;
             var screen = sv.Screen;
 
