@@ -31,6 +31,10 @@ namespace EyeContact
         private StackPanel? _livePanel;
         private ContentControl? _abortHost;
         private StackPanel? _resultHost;
+        // 段階ごとに出し入れする「外側」の入れ物。中身だけを隠すと、外側(とくに ScrollViewer)が上に残って、
+        // 下にある設定の画面のクリックを受け止めてしまう(開始・練習・チェックが押せなかった不具合)。
+        private FrameworkElement? _liveWrap;
+        private ScrollViewer? _resultScroll;
         private TextBlock? _savedText;
         private Button? _closeButton;
 
@@ -189,8 +193,10 @@ namespace EyeContact
             grid.Children.Add(head);
             var body = new Grid();
             body.Children.Add(_settingsScroll);
-            body.Children.Add(Ui.Stack(_livePanel, _abortHost));
-            body.Children.Add(Ui.Scroll(_resultHost));
+            _liveWrap = Ui.Stack(_livePanel, _abortHost);
+            _resultScroll = Ui.Scroll(_resultHost);
+            body.Children.Add(_liveWrap);
+            body.Children.Add(_resultScroll);
             Grid.SetRow(body, 1);
             grid.Children.Add(body);
 
@@ -214,6 +220,7 @@ namespace EyeContact
             _livePanel.Visibility = phase == TrainingPhase.Task || counting ? Visibility.Visible : Visibility.Collapsed;
             _abortHost.Visibility = phase == TrainingPhase.Task ? Visibility.Visible : Visibility.Collapsed;
             _resultHost.Visibility = phase == TrainingPhase.Result ? Visibility.Visible : Visibility.Collapsed;
+            ApplyWrappers();
             Step = phase switch { TrainingPhase.Explain => 1, TrainingPhase.Task => 2, _ => 3 };
             if (phase == TrainingPhase.Task && _screen.IsPractice)
                 _where!.Text = "練習中です(結果は残りません)。終わると設定の画面に戻ります。";
@@ -223,6 +230,15 @@ namespace EyeContact
                 _where!.Text = "設定を決めて、必要なら練習してから「▶ 開始」を押してください(3・2・1 のあと始まります)。";
             if (phase == TrainingPhase.Result) SaveResult();
             RefreshLive();
+        }
+
+        /// <summary>外側の入れ物は、中身が出ているときだけ出す(隠れた入れ物が上でクリックを受け止めないように)。</summary>
+        private void ApplyWrappers()
+        {
+            if (_liveWrap != null && _livePanel != null && _abortHost != null)
+                _liveWrap.Visibility = _livePanel.Visibility == Visibility.Visible || _abortHost.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+            if (_resultScroll != null && _resultHost != null)
+                _resultScroll.Visibility = _resultHost.Visibility;
         }
 
         private void RefreshLive()
@@ -238,6 +254,7 @@ namespace EyeContact
                 _settingsScroll.Visibility = Visibility.Visible;
                 _livePanel.Visibility = Visibility.Collapsed;
             }
+            ApplyWrappers();
             IReadOnlyList<string> lines = _screen.LiveLines();
             var panel = _livePanel;
             while (panel.Children.Count > lines.Count) panel.Children.RemoveAt(panel.Children.Count - 1);
