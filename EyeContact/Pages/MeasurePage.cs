@@ -204,7 +204,8 @@ namespace EyeContact
                 return;
             }
 
-            root.Children.Add(Ui.Text("患者さんに、画面に出る印を順に見てもらいます(よそ見をしても、また見れば大丈夫です)。"));
+            root.Children.Add(Ui.Text("患者さんに、画面に出る印を順に見てもらいます。"));
+            root.Children.Add(ScriptCard(PatientScripts.Calibration));
             var text = Ui.Text("", 19);
             var card = Ui.Card(text);
             Ui.SetStatus(card, text, cal.StatusText, cal.StatusWarn, cal.HasCalibration && !cal.StatusWarn);
@@ -247,6 +248,24 @@ namespace EyeContact
             }));
             root.Children.Add(new Expander { Header = "ほかの方法(一瞬・1 点・9 点・13 点)", Content = other, Margin = new Thickness(0, 10, 0, 10) });
             root.Children.Add(Ui.Sub("← 種類を選び直す", () => Show(Stage.Kind)));
+        }
+
+        // ---- 患者さんに読み上げる文(教示文) ----
+
+        private static readonly RuleSpeaker Speaker = new();
+
+        /// <summary>決まった教示文を大きく出し、🔊 で読み上げられる枠(伝え方をそろえるため。説明書にも同じ文がある)。</summary>
+        private static Border ScriptCard(string script)
+        {
+            var body = Ui.Text(script, 24, Brushes.White);
+            var status = Ui.Text("", 16, Ui.DimBrush);
+            var speak = Ui.Sub("🔊 読み上げる", async () =>
+            {
+                if (Speaker.IsSpeaking) { Speaker.Stop(); return; }
+                string? err = await Speaker.SpeakAsync(script.Replace(" ", ""), 0.8);
+                status.Text = err ?? "";
+            });
+            return Ui.Card(Ui.Stack(Ui.Text("患者さんに読み上げる文", 17, Ui.DimBrush), body, Ui.Row(speak), status));
         }
 
         private async Task RunCalibration(TobiiEyetrackerAnalysis.Acquisition.ScreenMonitor monitor)
@@ -316,6 +335,7 @@ namespace EyeContact
                 _ => "患者さんに Sota を見てもらいます。",
             };
             root.Children.Add(Ui.Text(how));
+            root.Children.Add(ScriptCard(PatientScripts.Measure(kind.Key) + "\n" + PatientScripts.BeforeCountdown));
 
             var secBox = new TextBox { Width = 120, Text = MeasureKinds.DurationSec(kind).ToString(CultureInfo.InvariantCulture) };
             var secNote = Ui.Text("決めた秒数で自動で止まります。", 17, Ui.DimBrush);

@@ -430,7 +430,7 @@ namespace EyeContact
                 var cb = new CheckBox
                 {
                     Name = "Hud_" + (string.IsNullOrEmpty(item.Element.Name) ? _hudChecks.Count.ToString() : item.Element.Name),
-                    Content = item.Label, IsChecked = true, FontSize = 18, Margin = new Thickness(0, 0, 18, 0),
+                    Content = item.Label, IsChecked = false, FontSize = 18, Margin = new Thickness(0, 0, 18, 0),
                     Foreground = new SolidColorBrush(Color.FromRgb(0xDC, 0xDC, 0xDC)), VerticalAlignment = VerticalAlignment.Center,
                 };
                 cb.Checked += (_, _) => ApplyHud();

@@ -694,6 +694,10 @@ namespace EyeContact
         }
 
         /// <summary>
+        /// <summary>患者に見せる AOI の呼び名。名前を付けていない「AOI 1」などは、専門の言葉を出さずに「囲んだ所」にする。</summary>
+        private static string PatientAoiName(string name) =>
+            System.Text.RegularExpressions.Regex.IsMatch(name.Trim(), @"^AOI\s*\d*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase) ? "囲んだ所" : $"「{name}」";
+
         /// 患者に見せる結果画面。AOI があれば最初の AOI を見ていた割合、無ければ画面を見ていた割合(視線が取れた割合)を大きく出し、
         /// 前回(保存した分析)からの変化を添える。
         /// </summary>
@@ -717,7 +721,7 @@ namespace EyeContact
             {
                 var r = results[0];
                 double now = r.Rate * 100;
-                PatientScreen.ShowResultOn(Main, "おつかれさまでした", $"「{r.Aoi.Name}」を見ていた割合\n{now:0} %",
+                PatientScreen.ShowResultOn(Main, "おつかれさまでした", $"{PatientAoiName(r.Aoi.Name)}を見ていた割合\n{now:0} %",
                     PatientResultText.Change(now, ResultBook.Number(prev, AoiRateHeader(r.Aoi.Name)), true, " %"));
             }
             else

@@ -16,24 +16,22 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <!-- RulesPanel: 2 モニターのとき、設定の枠(SettingsPanel)と InfoText を外した残りがゲームの画面のルールになる(TrainingScreen)。 -->
             <StackPanel Name="RulesPanel" Margin="0,16,0,16" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="806">
-                <TextBlock Text="記号抹消課題" FontSize="34" FontWeight="Bold" Foreground="White"
+                <TextBlock Text="記号抹消課題" FontSize="40" FontWeight="Bold" Foreground="White"
                            HorizontalAlignment="Center" Margin="0,0,0,16"/>
 
-                <TextBlock Foreground="#DCDCDC" FontSize="19" HorizontalAlignment="Center"
+                <TextBlock Foreground="#DCDCDC" FontSize="32" HorizontalAlignment="Center"
                            TextAlignment="Center" Margin="0,0,0,20" TextWrapping="Wrap">
-                    <Run Text="グリッド状に並んだ記号の中から、"/><Run Text="ターゲット記号だけ" FontWeight="Bold" Foreground="#8FD694"/><Run Text="を探して消します。"/><LineBreak/>
-                    <Run Text="消したい記号の上に "/><Run x:Name="DwellRun" Text="0.5秒" FontWeight="Bold" Foreground="White"/><Run x:Name="PointVerbRun" Text=" カーソルを止めると"/><Run Text="抹消されます。"/><LineBreak/>
-                    <Run Text="ターゲット以外に止めてしまうと" Foreground="#E57373"/><Run Text="「誤抹消」" FontWeight="Bold" Foreground="#E57373"/><Run Text="として記録され、その記号は赤く残ります。" Foreground="#E57373"/>
+                    <Run Text="この 記号" FontWeight="Bold" Foreground="#8FD694"/><Run Text="だけを 探して、"/><Run x:Name="PointVerbRun" Text="矢印を 合わせて"/><Run Text=" 消してください。"/>
                 </TextBlock>
 
                 <Border Background="#2D2D30" BorderBrush="#3E3E42" BorderThickness="1" Padding="16" Margin="0,0,0,16">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <TextBlock Text="消す記号（ターゲット）:" Foreground="#8FD694" FontSize="18" VerticalAlignment="Center" Width="234"/>
+                            <TextBlock Text="消す:" Foreground="#8FD694" FontSize="30" VerticalAlignment="Center" Width="150"/>
                             <ContentControl Name="TargetSampleHost" Width="57" Height="57"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="消さない記号（ディストラクタ）:" Foreground="#C8CBD1" FontSize="18" VerticalAlignment="Center" Width="234"/>
+                            <TextBlock Text="消さない:" Foreground="#C8CBD1" FontSize="30" VerticalAlignment="Center" Width="150"/>
                             <StackPanel Name="DistractorSampleHost" Orientation="Horizontal"/>
                         </StackPanel>
                     </StackPanel>

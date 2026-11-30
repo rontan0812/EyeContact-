@@ -121,6 +121,9 @@ namespace EyeContact
             var target = PatientScreen.PatientMonitor(Main, out bool same);
             view.WindowStartupLocation = WindowStartupLocation.Manual;
             view.WindowState = WindowState.Normal;
+            // 患者の画面には、題名・最小化・閉じるのボタンを出さない(教示に使わない文字に目が行くため)。閉じるのは操作の画面から。
+            view.WindowStyle = WindowStyle.None;
+            view.ResizeMode = ResizeMode.NoResize;
             view.ShowActivated = false;
             if (same || target == null)
             {
@@ -327,7 +330,7 @@ namespace EyeContact
                 case SessionResult r:
                 {
                     double now = Math.Round(r.Accuracy * 100);
-                    return ($"正答率 {now:0} %", PatientResultText.Change(now, ResultBook.Number(prev, "正答率(%)"), true, " %"));
+                    return ($"あたり {now:0} %", PatientResultText.Change(now, ResultBook.Number(prev, "正答率(%)"), true, " %"));
                 }
                 case SymbolCancellationResult r:
                 {

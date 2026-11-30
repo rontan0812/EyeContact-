@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>EyeContact 説明書</title>
+<style>
+  body { font-family: "Yu Gothic UI", "Meiryo", sans-serif; max-width: 980px; margin: 0 auto; padding: 24px 28px 80px; color: #1f2328; line-height: 1.75; font-size: 17px; }
+  h1 { font-size: 30px; border-bottom: 3px solid #0E639C; padding-bottom: 6px; }
+  h2 { font-size: 24px; margin-top: 44px; border-left: 8px solid #0E639C; padding-left: 10px; }
+  h3 { font-size: 19px; margin-top: 26px; }
+  img { width: 100%; border: 1px solid #c8c8c8; border-radius: 4px; margin: 6px 0 4px; }
+  .cap { color: #57606a; font-size: 14px; margin-bottom: 14px; }
+  ol.flow li { margin-bottom: 4px; }
+  .script { background: #f3f8ff; border: 1px solid #b6d4fe; border-radius: 6px; padding: 10px 14px; margin: 8px 0; font-size: 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+  th, td { border: 1px solid #d0d7de; padding: 6px 10px; vertical-align: top; text-align: left; }
+  th { background: #f6f8fa; }
+  nav a { margin-right: 14px; }
+</style>
+</head>
+<body>
+<h1>EyeContact 説明書</h1>
+<p>失語症などのリハビリで、視線の計測と、視線で遊ぶ注意のゲームを行うアプリです。セラピスト 1 人で使えるように、どの画面でも<b>緑のボタンが「次に押すボタン」</b>です。上の帯に「いまの手順 → 次の手順」が出ます。迷ったら左上の「🏠 ホーム」に戻れます。</p>
+<nav><a href="#flow">通しの流れ</a><a href="#measure">計測</a><a href="#training">トレーニング</a><a href="#sota">Sota</a><a href="#results">結果</a><a href="#scripts">読み上げる文</a><a href="#trouble">困ったとき</a></nav>
+
+<h2 id="setup">0. 置き方</h2>
+<p>操作の画面(セラピスト用)と、患者さんの画面(Eye Tracker 5 を下に付けたモニタ)の 2 画面で使います。患者さんは画面の正面 50〜90 cm に座ります。モニタが 1 枚のときは、患者さんの画面が操作の画面の右半分に出ます(確認用)。</p>
+
+<h2 id="flow">1. 通しの流れ(患者さんの選択から結果の保存まで)</h2>
+<ol class="flow">
+  <li>アプリを起動し、患者 ID を入れて「▶ この ID で始める」(図 1)。名前は入れません。</li>
+  <li>ホームで、することを選ぶ(図 2): 計測 / トレーニング / Sota / 結果。</li>
+  <li>計測なら: 種類を選ぶ(図 3) → 較正(図 4) → 読み上げる文を伝えて「▶ 開始」 → 3・2・1 と音のあと記録 → 決めた秒数で自動で止まる。</li>
+  <li>トレーニングなら: ゲームを選ぶ(図 5) → 設定・練習(図 6) → 「▶ 開始」で 3・2・1(図 7) → ゲーム(図 8) → 結果(図 9)。</li>
+  <li>結果は<b>保存の操作なしで</b>患者 ID ごとに残ります(計測は患者のフォルダ、ゲームは 成績_患者ID.xlsx)。</li>
+  <li>「結果」で計測を選び、見てほしい所を囲む(図 11) → 「結果を Excel に保存」 → 「患者に見せる」(図 12)。</li>
+</ol>
+
+<h2 id="start">2. 患者 ID・ホーム</h2>
+<img src="img/S01.jpg" alt="患者 ID の画面"><div class="cap">図 1 患者 ID を選ぶ。今までの ID は下の一覧から選べます(2 回押すとすぐ始まります)。</div>
+<img src="img/S02.jpg" alt="ホーム"><div class="cap">図 2 ホーム。入口は 4 つです。</div>
+
+<h2 id="measure">3. 計測</h2>
+<img src="img/S03.jpg" alt="計測の種類"><div class="cap">図 3 計測の種類を選ぶ(黙って見つめる・質問に答えながら・画像や動画・Sota を見る)。</div>
+<img src="img/S04.jpg" alt="較正"><div class="cap">図 4 較正(視線を合わせる)。既定は 5 点です。「患者さんに読み上げる文」を伝えてから「🎯 較正する」。Eye Tracker 5 の付いたモニタが分からないときは、先に「Eye Tracker 5 の画面を調べる」を押します(最初の 1 回だけ)。</div>
+<p>較正のあと「👁 視線を確かめる」で、見ている所に輪が出ます。合っていなければ「もう一度較正する」。</p>
+<p>「③ 開始」の画面で計測時間(秒)を決めます(種類ごとに覚えます)。「▶ 開始」で、患者さんの画面が黒くなり 3・2・1 と音のあと記録が始まり、操作の画面に残り秒数が大きく出ます。時間になると音が鳴って自動で止まります。視線が取れていなかったときは「測り直しのおすすめ」が出ます。</p>
+
+<h2 id="training">4. トレーニング(4 つのゲーム)</h2>
+<img src="img/S05.jpg" alt="ゲームの一覧"><div class="cap">図 5 ゲームを選ぶ。</div>
+<img src="img/S06.jpg" alt="設定と練習"><div class="cap">図 6 左が操作の画面(設定・練習・開始)、右が患者さんの画面(ルール)。「🔊 ルールを読み上げる」で、右の文をそのまま読み上げます。「練習」は結果に残りません。</div>
+<img src="img/S07.jpg" alt="3・2・1"><div class="cap">図 7 「▶ 開始」を押すと、患者さんの画面が黒くなり 3・2・1 と数え、音が鳴ってから始まります(練習では数えません)。</div>
+<img src="img/S08.jpg" alt="ゲーム中"><div class="cap">図 8 ゲーム中。操作の画面に残り時間と成績が出ます。途中でやめるときは「■ 中断して結果を出す」。</div>
+<img src="img/S09.jpg" alt="ゲームの結果"><div class="cap">図 9 終わると成績が自動で保存され、患者さんの画面に大きな文字で成績と前回からの変化が出ます。「閉じる」で一覧に戻ります。</div>
+<p>目が疲れやすい人には、設定の「制限時間」や「問題の数」を減らしてください。視線で操作しているとき、目を見失うとゲームは止まって待ちます。</p>
+
+<h2 id="sota">5. Sota</h2>
+<img src="img/S10.jpg" alt="Sota"><div class="cap">図 10 Sota の画面。「つなぐ」1 つでつながります。カメラで患者さんが Sota を見ているかを判定します。</div>
+
+<h2 id="results">6. 結果を見る・保存する・患者に見せる</h2>
+<img src="img/S11.jpg" alt="結果"><div class="cap">図 11 左で計測を選び、「□ 四角を描く」「○ 円を描く」で図の上をドラッグして、見てほしい所を囲みます。右に、そこを見ていた時間と割合が出ます。「結果を Excel に保存」で保存し、前回との比較が出ます。</div>
+<img src="img/S12.jpg" alt="患者に見せる"><div class="cap">図 12 「患者に見せる」。大きな文字で成績と前回からの変化を出します。クリックか Esc で閉じます。</div>
+
+<h2 id="scripts">7. 患者さんに読み上げる文(伝え方をそろえる)</h2>
+<p>アプリの画面に出る文と同じです。「🔊」ボタンでも読み上げられます。視線で操作するときは「矢印を合わせて」を「じっと見て」に言い換えます(画面の文も自動で変わります)。</p>
+<table>
+<tr><th>場面</th><th>読み上げる文</th></tr>
+<tr><td>較正</td><td><div class="script">画面に 出る 丸を、目で 追ってください。よそ見を しても、また 見れば だいじょうぶです。</div></td></tr>
+<tr><td>計測: 黙って見つめる</td><td><div class="script">これから 少しの あいだ、私の 顔を 見ていてください。話さなくて だいじょうぶです。</div></td></tr>
+<tr><td>計測: 質問に答えながら</td><td><div class="script">これから いくつか 質問を します。私の 顔を 見ながら 答えてください。</div></td></tr>
+<tr><td>計測: 画像や動画</td><td><div class="script">画面に 写真や 動画が 出ます。画面を 見ていてください。</div></td></tr>
+<tr><td>計測: Sota を見る</td><td><div class="script">ロボットの ソータが 話します。ソータを 見ていてください。</div></td></tr>
+<tr><td>始まりの前(共通)</td><td><div class="script">3、2、1 と 数えて、音が 鳴ったら 始まります。</div></td></tr>
+<tr><td>持続性注意課題</td><td><div class="script">丸が つぎつぎに 出ます。この色が 出たら、じっと 見てください。この色は 見なくて いいです。</div></td></tr>
+<tr><td>記号抹消課題</td><td><div class="script">この 記号だけを 探して、矢印を 合わせて 消してください。</div></td></tr>
+<tr><td>後出しじゃんけん</td><td><div class="script">画面の 言うとおりに なる 手を 出してください。(勝つ・負ける・あいこ) 出したい 手に 矢印を 合わせます。</div></td></tr>
+<tr><td>神経衰弱</td><td><div class="script">カードに 矢印を 合わせると めくれます。同じ カードを 2枚 そろえてください。</div></td></tr>
+</table>
+
+<h2 id="trouble">8. 困ったとき</h2>
+<table>
+<tr><th>こうなったら</th><th>こうする</th></tr>
+<tr><td>上の帯の「Eye Tracker 5」が赤い</td><td>USB を挿し直し、Tobii Experience が動いているかを確かめます。exe の隣に eyeTrack.exe と tobii_stream_engine.dll が要ります(README)。</td></tr>
+<tr><td>「目: 見つかりません」</td><td>患者さんに、画面の正面 50〜90 cm に座ってもらいます。眼鏡の反射があれば角度を少し変えます。</td></tr>
+<tr><td>較正に何度も失敗する</td><td>出た文の「次の手」に従います。ほかの方法(一瞬・1 点)に選び直すと、患者さんの負担が減ります。</td></tr>
+<tr><td>「測り直しのおすすめ」が出た</td><td>視線が取れていない時間が長かった計測です。座り方を直して、もう一度測ります。</td></tr>
+<tr><td>Sota につながらない</td><td>Sota の電源と、同じネットワークにいるかを確かめ、Sota の画面の「つなぐ」をもう一度押します。出た文の原因と次の手に従います。</td></tr>
+<tr><td>ゲームの画面が閉じられない</td><td>操作の画面の「■ 中断して結果を出す」→「閉じる」。</td></tr>
+</table>
+</body>
+</html>

@@ -16,6 +16,9 @@
                         FontSize="20" Height="52" Width="150" Margin="0,0,16,0" Cursor="Hand"/>
                 <TextBlock Name="PatientText" DockPanel.Dock="Left" Foreground="White" FontSize="22" FontWeight="Bold"
                            VerticalAlignment="Center" Margin="0,0,24,0"/>
+                <Button Name="ManualButton" DockPanel.Dock="Right" Content="❓ 説明書" Click="ManualButton_Click"
+                        Style="{StaticResource SubButton}" Height="44" FontSize="18" Padding="14,0" Margin="16,0,0,0"
+                        ToolTip="画像入りの説明書を開きます(患者さんの選択から結果の保存までの流れ・読み上げる文・困ったとき)"/>
                 <StackPanel Name="DevicePanel" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
                     <Ellipse Name="Et5Dot" Width="18" Height="18" Fill="Gray" Margin="0,0,6,0"/>
                     <TextBlock Name="Et5DotText" Text="Eye Tracker 5" Foreground="#DCDCDC" FontSize="17" VerticalAlignment="Center" Margin="0,0,18,0"/>
