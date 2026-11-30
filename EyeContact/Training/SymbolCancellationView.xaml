@@ -19,7 +19,7 @@
                 <TextBlock Text="記号抹消課題" FontSize="40" FontWeight="Bold" Foreground="White"
                            HorizontalAlignment="Center" Margin="0,0,0,16"/>
 
-                <TextBlock Foreground="#DCDCDC" FontSize="32" HorizontalAlignment="Center"
+                <TextBlock Foreground="#DCDCDC" FontSize="40" HorizontalAlignment="Center"
                            TextAlignment="Center" Margin="0,0,0,20" TextWrapping="Wrap">
                     <Run Text="この 記号" FontWeight="Bold" Foreground="#8FD694"/><Run Text="だけを 探して、"/><Run x:Name="PointVerbRun" Text="矢印を 合わせて"/><Run Text=" 消してください。"/>
                 </TextBlock>
@@ -27,11 +27,11 @@
                 <Border Background="#2D2D30" BorderBrush="#3E3E42" BorderThickness="1" Padding="16" Margin="0,0,0,16">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <TextBlock Text="消す:" Foreground="#8FD694" FontSize="30" VerticalAlignment="Center" Width="150"/>
+                            <TextBlock Text="消す:" Foreground="#8FD694" FontSize="36" VerticalAlignment="Center" Width="190"/>
                             <ContentControl Name="TargetSampleHost" Width="57" Height="57"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="消さない:" Foreground="#C8CBD1" FontSize="30" VerticalAlignment="Center" Width="150"/>
+                            <TextBlock Text="消さない:" Foreground="#C8CBD1" FontSize="36" VerticalAlignment="Center" Width="190"/>
                             <StackPanel Name="DistractorSampleHost" Orientation="Horizontal"/>
                         </StackPanel>
                     </StackPanel>

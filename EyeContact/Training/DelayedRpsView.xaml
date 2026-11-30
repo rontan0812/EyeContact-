@@ -19,7 +19,7 @@
                 <TextBlock Text="後出しじゃんけん" FontSize="40" FontWeight="Bold" Foreground="White"
                            HorizontalAlignment="Center" Margin="0,0,0,16"/>
 
-                <TextBlock Foreground="#DCDCDC" FontSize="32" HorizontalAlignment="Center"
+                <TextBlock Foreground="#DCDCDC" FontSize="40" HorizontalAlignment="Center"
                            TextAlignment="Center" Margin="0,0,0,20" TextWrapping="Wrap">
                     <Run Text="画面の 言うとおりに なる 手を 出してください。"/><LineBreak/>
                     <Run Text="(勝つ・負ける・あいこ)" Foreground="#AAAAAA"/><LineBreak/>

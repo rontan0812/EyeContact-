@@ -19,14 +19,14 @@
                 <TextBlock Text="持続性注意課題" FontSize="40" FontWeight="Bold" Foreground="White"
                            HorizontalAlignment="Center" Margin="0,0,0,20"/>
 
-                <TextBlock Name="IntroText" Text="丸が つぎつぎに 出ます。" Foreground="#DCDCDC" FontSize="32" TextWrapping="Wrap"
+                <TextBlock Name="IntroText" Text="丸が つぎつぎに 出ます。" Foreground="#DCDCDC" FontSize="40" TextWrapping="Wrap"
                            HorizontalAlignment="Center" Margin="0,0,0,20"/>
 
                 <Border Background="#2D2D30" BorderBrush="#3E3E42" BorderThickness="1" Padding="16" Margin="0,0,0,10">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                         <ContentControl Name="TargetSampleHost" MinWidth="42" Height="42" Margin="0,0,10,0"
                                         VerticalAlignment="Center" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
-                        <TextBlock Name="TargetSampleText" Text="この色が 出たら、じっと 見てください" Foreground="#F1F1F1" FontSize="30" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        <TextBlock Name="TargetSampleText" Text="この色が 出たら、じっと 見てください" Foreground="#F1F1F1" FontSize="36" TextWrapping="Wrap" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Border>
 
@@ -34,7 +34,7 @@
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                         <ContentControl Name="NonTargetSampleHost" MinWidth="42" Height="42" Margin="0,0,10,0"
                                         VerticalAlignment="Center" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
-                        <TextBlock Name="NonTargetSampleText" Text="この色は 見なくて いいです" Foreground="#F1F1F1" FontSize="30" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        <TextBlock Name="NonTargetSampleText" Text="この色は 見なくて いいです" Foreground="#F1F1F1" FontSize="36" TextWrapping="Wrap" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Border>
 

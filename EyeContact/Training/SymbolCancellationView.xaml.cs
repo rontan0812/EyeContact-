@@ -118,6 +118,7 @@ namespace EyeContact
             if (InputModeCombo.SelectedItem is ComboBoxItem item && item.Tag is string tag)
                 _useGazeInput = tag == "Gaze";
             _input?.OnModeChanged();
+            UpdateInfoText();
             if (PointVerbRun != null)
                 PointVerbRun.Text = _input?.UseGaze == true ? "じっと 見て" : "矢印を 合わせて";
         }
@@ -193,6 +194,9 @@ namespace EyeContact
             string size = _def.SymbolSizeScale > 1.05 ? "大きい" : _def.SymbolSizeScale < 0.95 ? "小さい" : "ふつう";
             string jitter = _def.PositionJitter <= 0 ? "なし" : _def.PositionJitter < 0.25 ? "少し" : "大きい";
             InfoText.Text = $"難しさ: 記号 {n} 個(消す記号 約 {targets} 個)・大きさ {size}・ばらつき {jitter}";
+            // 視線で記号が多いと、画面の端で隣の記号を取り違えやすい(模擬の視線で 12 × 7 のとき端の約 8%)。設定する人に先に知らせる。
+            if (_useGazeInput && (_def.Columns > 10 || _def.Rows > 6))
+                InfoText.Text += "\n⚠ 視線では、記号が多いと画面の端で隣の記号を取り違えやすくなります。10 × 6 以下をおすすめします。";
         }
 
         private void RefreshPreview()
