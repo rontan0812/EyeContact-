@@ -175,7 +175,19 @@ namespace EyeContact
             _practiced = false;
             _screen = screen;
             screen.PhaseChanged += OnPhase;
-            screen.CountdownChanged += _ => RefreshLive();
+            screen.CountdownChanged += _ =>
+            {
+                RefreshLive();
+                if (!screen.IsCountingDown)
+                    Dispatcher.BeginInvoke(() => { if (Main.IsVisible) Main.Activate(); }, System.Windows.Threading.DispatcherPriority.Background);
+            };
+            // ゲームが始まると、枠のない患者の画面が前に出て、操作の画面の最初のクリック(「中断」など)が効かないことがあった。
+            // 始まったら操作の画面を前に戻す。
+            screen.PhaseChanged += phase =>
+            {
+                if (phase == TrainingPhase.Task || phase == TrainingPhase.Result)
+                    Dispatcher.BeginInvoke(() => { if (Main.IsVisible) Main.Activate(); }, System.Windows.Threading.DispatcherPriority.Background);
+            };
             OnPhase(screen.Phase);
             _liveTimer.Start();
             view.Show();
