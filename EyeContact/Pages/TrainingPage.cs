@@ -228,6 +228,8 @@ namespace EyeContact
                 _where!.Text = "ゲーム中です。下の値はリアルタイムで変わります。";
             else if (phase == TrainingPhase.Explain)
                 _where!.Text = "設定を決めて、必要なら練習してから「▶ 開始」を押してください(3・2・1 のあと始まります)。";
+            else if (phase == TrainingPhase.Result)
+                _where!.Text = "終わりました。患者の画面に結果が出ています。「閉じる」でゲームの一覧に戻ります。";
             if (phase == TrainingPhase.Result) SaveResult();
             RefreshLive();
         }
