@@ -148,6 +148,23 @@ namespace EyeContact
             bool cal = CalibrationService.Shared.HasCalibration;
             CalDot.Fill = cal ? Green : Brushes.Gray;
             CalDotText.Text = cal ? "較正: 済み" : "較正: まだ";
+
+            // 原因と次の手(点にマウスを載せると出る)
+            string et5Next = s.State switch
+            {
+                Et5GazeState.Connected => "視線が届いています。",
+                Et5GazeState.Starting or Et5GazeState.Reconnecting => "つないでいます。数秒待ってください。",
+                Et5GazeState.Stopped => "まだ使っていません(計測・視線のゲームで自動でつなぎます)。",
+                _ => "つながっていません。USB を挿し直し、Tobii Experience が動いているかを確かめてください。" +
+                     (s.LastError is string err ? "\n理由: " + err : ""),
+            };
+            Et5Dot.ToolTip = Et5DotText.ToolTip = et5Next;
+            EyeDot.ToolTip = EyeDotText.ToolTip = pps >= 10 ? "目が見つかっています。" : "患者さんに、画面の正面 50〜90 cm に座ってもらってください。眼鏡の反射があれば角度を少し変えます。";
+            CalDot.ToolTip = CalDotText.ToolTip = cal ? "較正が済んでいます。" : "計測の「② 較正」で合わせてください。";
+            bool sota = SotaService.Shared.IsConnected;
+            SotaDot.Fill = sota ? Green : Brushes.Gray;
+            SotaDotText.Text = sota ? "Sota: つながっています" : "Sota: つないでいません";
+            SotaDot.ToolTip = SotaDotText.ToolTip = sota ? "Sota につながっています。" : "Sota を使うときは、ホームの「Sota」で「つなぐ」を押します(電源と、同じネットワークにいるかを確かめます)。";
         }
 
         private void MainWindow_Closing(object? sender, CancelEventArgs e)

@@ -25,7 +25,9 @@
                     <Ellipse Name="EyeDot" Width="18" Height="18" Fill="Gray" Margin="0,0,6,0"/>
                     <TextBlock Name="EyeDotText" Text="目" Foreground="#DCDCDC" FontSize="17" VerticalAlignment="Center" Margin="0,0,18,0"/>
                     <Ellipse Name="CalDot" Width="18" Height="18" Fill="Gray" Margin="0,0,6,0"/>
-                    <TextBlock Name="CalDotText" Text="較正" Foreground="#DCDCDC" FontSize="17" VerticalAlignment="Center"/>
+                    <TextBlock Name="CalDotText" Text="較正" Foreground="#DCDCDC" FontSize="17" VerticalAlignment="Center" Margin="0,0,18,0"/>
+                    <Ellipse Name="SotaDot" Width="18" Height="18" Fill="Gray" Margin="0,0,6,0"/>
+                    <TextBlock Name="SotaDotText" Text="Sota" Foreground="#DCDCDC" FontSize="17" VerticalAlignment="Center"/>
                 </StackPanel>
                 <WrapPanel Name="GuidePanel" VerticalAlignment="Center"/>
             </DockPanel>

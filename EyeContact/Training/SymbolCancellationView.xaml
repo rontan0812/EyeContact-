@@ -78,6 +78,24 @@
                                 <ComboBoxItem Content="12 × 7（84個）" Tag="12x7"/>
                             </ComboBox>
                         </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <TextBlock Text="記号の大きさ:" Foreground="#DCDCDC" FontSize="18" VerticalAlignment="Center" Width="221"/>
+                            <ComboBox Name="SymbolSizeCombo" Width="260" Height="34" FontSize="16"
+                                      SelectedIndex="1" SelectionChanged="SymbolSizeCombo_SelectionChanged">
+                                <ComboBoxItem Content="大きい(やさしい)" Tag="1.15"/>
+                                <ComboBoxItem Content="ふつう" Tag="1.0"/>
+                                <ComboBoxItem Content="小さい(むずかしい)" Tag="0.7"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <TextBlock Text="配置のばらつき:" Foreground="#DCDCDC" FontSize="18" VerticalAlignment="Center" Width="221"/>
+                            <ComboBox Name="JitterCombo" Width="260" Height="34" FontSize="16"
+                                      SelectedIndex="0" SelectionChanged="JitterCombo_SelectionChanged">
+                                <ComboBoxItem Content="なし(きれいに並ぶ)" Tag="0"/>
+                                <ComboBoxItem Content="少し" Tag="0.15"/>
+                                <ComboBoxItem Content="大きい(むずかしい)" Tag="0.3"/>
+                            </ComboBox>
+                        </StackPanel>
                         <StackPanel Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,0,12">
                             <TextBlock Text="ターゲットの割合:" Foreground="#DCDCDC" FontSize="18" VerticalAlignment="Center" Width="221"/>
                             <ComboBox Name="TargetRatioCombo" Width="260" Height="34" FontSize="16"

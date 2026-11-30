@@ -39,7 +39,7 @@ namespace EyeContact
 
         public static Button Sub(string text, Action onClick, Brush? background = null)
         {
-            var b = new Button { Content = text, Style = (Style)Application.Current.FindResource("SubButton") };
+            var b = new Button { Content = text, Style = (Style)Application.Current.FindResource("SubButton"), HorizontalAlignment = HorizontalAlignment.Left };
             if (background != null) b.Background = background;
             b.Click += (_, _) => onClick();
             return b;

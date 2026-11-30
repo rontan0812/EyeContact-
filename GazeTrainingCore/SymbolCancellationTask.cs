@@ -68,6 +68,17 @@ namespace GazeTrainingCore
         /// <summary><see cref="SizeCapColumns"/> の行の数。</summary>
         public int SizeCapRows { get; set; } = 6;
 
+        /// <summary>
+        /// 記号の描く大きさの倍率(難しさの調整。1.0 = ふつう)。当たりの広さは変えない(選びやすさは同じで、見つけやすさが変わる)。
+        /// </summary>
+        public double SymbolSizeScale { get; set; } = 1.0;
+
+        /// <summary>
+        /// 配置のばらつき(難しさの調整)。各記号の中心を、記号の間隔に対するこの割合まで、上下左右にでたらめにずらす(0 = 格子どおり、上限 0.3)。
+        /// 当たりは、ずらした中心のまわり(いちばん近い記号を選ぶので、隣と重なっても迷わない)。
+        /// </summary>
+        public double PositionJitter { get; set; } = 0.0;
+
         /// <summary>乱数シード。指定するとグリッド配置(記号の並び)を再現できる。未指定なら毎回ランダム。</summary>
         public int? RandomSeed { get; set; }
     }
@@ -492,6 +503,12 @@ namespace GazeTrainingCore
                 int c = idx % cols;
                 double cx = cols > 1 ? margin + c * spanX : 0.5;
                 double cy = rows > 1 ? margin + r * spanY : 0.5;
+                double jitter = Math.Clamp(_def.PositionJitter, 0, 0.3);
+                if (jitter > 0)
+                {
+                    cx += (_rng.NextDouble() * 2 - 1) * jitter * _spanX;
+                    cy += (_rng.NextDouble() * 2 - 1) * jitter * _spanY;
+                }
 
                 _cells.Add(new CancellationCell
                 {
