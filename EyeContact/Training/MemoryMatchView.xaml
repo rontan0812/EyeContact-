@@ -1,0 +1,144 @@
+﻿<Window x:Class="EyeContact.MemoryMatchView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="注意トレーニング - 神経衰弱" Height="700" Width="1000"
+        WindowStartupLocation="CenterOwner" WindowState="Maximized"
+        Background="#1E1E1E">
+    <Grid>
+
+        <!-- 説明画面 -->
+        <Grid Name="ExplainPanel" Background="#1E1E1E" Visibility="Visible">
+            <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <!-- 小さい画面でも見出しと「開始」ボタンが切れないよう、縦にスクロールできるようにする。 -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <!-- RulesPanel: 2 モニターのとき、設定の枠(SettingsPanel)を外した残りがゲームの画面のルールになる(TrainingScreen)。 -->
+            <StackPanel Name="RulesPanel" Margin="0,16,0,16" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="806">
+                <TextBlock Text="神経衰弱" FontSize="34" FontWeight="Bold" Foreground="White"
+                           HorizontalAlignment="Center" Margin="0,0,0,16"/>
+
+                <TextBlock Foreground="#DCDCDC" FontSize="19" HorizontalAlignment="Center"
+                           TextAlignment="Center" Margin="0,0,0,20" TextWrapping="Wrap">
+                    <Run Text="裏向きのカードが並びます。カードの上に "/><Run x:Name="DwellRun" Text="0.5秒" FontWeight="Bold" Foreground="White"/><Run x:Name="PointVerbRun" Text=" カーソルを止めると"/><Run Text="めくれます。"/><LineBreak/>
+                    <Run Text="2枚めくって同じ数字ならそのまま、違えば少し見えてから裏に戻ります。"/><LineBreak/>
+                    <Run Text="すべてのペアをそろえたら終了です（時間制限はありません）。" Foreground="#AAAAAA"/>
+                </TextBlock>
+
+                <Border Name="SettingsPanel" Background="#2D2D30" BorderBrush="#3E3E42" BorderThickness="1" Padding="16" Margin="0,0,0,20">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <TextBlock Text="入力方式:" Foreground="#DCDCDC" FontSize="18" VerticalAlignment="Center" Width="260"/>
+                            <ComboBox Name="InputModeCombo" Width="260" Height="34" FontSize="16"
+                                      SelectedIndex="0" SelectionChanged="InputModeCombo_SelectionChanged">
+                                <ComboBoxItem Content="マウス" Tag="Cursor"/>
+                                <ComboBoxItem Content="視線（Eye Tracker 5）" Tag="Gaze"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <!-- 入力方式の状態(マウス / 視線の受信状態・モニタ・1点較正)。TrainingInputController が 0.25 秒ごとに書き換える。 -->
+                        <TextBlock Name="InputStatusText" Text="" Foreground="#C8C8C8" FontSize="16" Margin="0,2,0,6" TextWrapping="Wrap"/>
+                        <StackPanel Name="GazeOptionsPanel" Orientation="Horizontal" Margin="0,0,0,12" Visibility="Collapsed">
+                            <CheckBox Name="GazeMarkerCheckBox" Content="視線の位置を薄い円で出す" Foreground="#DCDCDC" FontSize="16"
+                                      VerticalAlignment="Center" ToolTip="見ている所がずれていないかを確かめるとき用。円を追いかけてしまう人には出さない方がよい"/>
+                            <Button Name="MoveToEt5MonitorButton" Content="🖥 Eye Tracker 5 のモニタへ移す" Margin="16,0,0,0" Padding="10,2"
+                                    FontSize="16" Cursor="Hand" Visibility="Collapsed"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <TextBlock Text="カードの枚数:" Foreground="#DCDCDC" FontSize="18" VerticalAlignment="Center" Width="260"/>
+                            <ComboBox Name="CardCountCombo" Width="260" Height="34" FontSize="16"
+                                      SelectedIndex="1" SelectionChanged="CardCountCombo_SelectionChanged">
+                                <ComboBoxItem Content="12 枚（6 ペア）" Tag="4x3"/>
+                                <ComboBoxItem Content="16 枚（8 ペア）" Tag="4x4"/>
+                                <ComboBoxItem Content="24 枚（12 ペア）" Tag="6x4"/>
+                                <ComboBoxItem Content="30 枚（15 ペア）" Tag="6x5"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,0,12">
+                            <TextBlock Text="選ぶまでの時間（秒）:" Foreground="#DCDCDC" FontSize="18" VerticalAlignment="Center" Width="260"/>
+                            <ComboBox Name="DwellCombo" Width="260" Height="34" FontSize="16"
+                                      SelectedIndex="1" SelectionChanged="DwellCombo_SelectionChanged">
+                                <ComboBoxItem Content="0.3 秒（速い）" Tag="0.3"/>
+                                <ComboBoxItem Content="0.5 秒（標準）" Tag="0.5"/>
+                                <ComboBoxItem Content="0.7 秒" Tag="0.7"/>
+                                <ComboBoxItem Content="1.0 秒（ゆっくり）" Tag="1.0"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <CheckBox Name="SeenHintCheckBox" Visibility="Collapsed" Content="めくったことがあるカードに印をつける（記憶の補助）"
+                                  Foreground="#DCDCDC" FontSize="18" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+            </ScrollViewer>
+            <!-- 「開始」はスクロールの外の下端に固定する(小さい画面でも切れない) -->
+            <!-- 「← 戻る」: 始めずに元の画面へ戻る(以前は窓の × か Esc しか無かった)。 -->
+            <StackPanel Name="StartBar" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,18">
+                <Button Name="BackButton" Content="← 戻る" Click="CloseButton_Click"
+                        Width="156" Height="62" Background="#3E3E42" Foreground="White"
+                        FontSize="19" Cursor="Hand" Margin="0,0,16,0"
+                        ToolTip="課題を始めずに、元の画面に戻る"/>
+                <Button Name="PracticeButton" Content="🔰 練習(2 組)" Click="PracticeButton_Click"
+                                Width="200" Height="62" Background="#0E639C" Foreground="White"
+                                FontSize="19" Cursor="Hand" Margin="0,0,16,0"
+                                ToolTip="カード 4 枚(2 組)だけの練習。結果は残りません"/>
+                <Button Name="StartButton" Content="▶ 開始" Click="StartButton_Click"
+                        Width="234" Height="62" Background="#28A745" Foreground="White"
+                        FontSize="21" FontWeight="Bold" Cursor="Hand" HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- 課題画面 -->
+        <Grid Name="TaskPanel" Background="#1E1E1E" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <DockPanel Grid.Row="0" Margin="14,10" LastChildFill="False">
+                <TextBlock Name="TurnText" Text="手数 0" Foreground="#9AA0A6" FontSize="18"
+                           DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                <TextBlock Name="MatchText" Text="そろった 0 / 0" Foreground="#8FD694" FontSize="18"
+                           Margin="20,0,0,0" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                <TextBlock Name="ElapsedText" Text="経過 00:00" Foreground="#9AA0A6" FontSize="18"
+                           Margin="20,0,0,0" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                <Button Name="AbortButton" Content="■ 中断" Click="AbortButton_Click"
+                        Width="104" Height="34" Background="#3E3E42" Foreground="White" FontSize="15"
+                        Cursor="Hand" DockPanel.Dock="Right"/>
+            </DockPanel>
+
+            <Canvas Name="BoardCanvas" Grid.Row="1" Background="#1E1E1E" ClipToBounds="True"/>
+        </Grid>
+
+        <!-- 結果画面 -->
+        <Grid Name="ResultPanel" Background="#1E1E1E" Visibility="Collapsed">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="728">
+                <TextBlock Name="ResultHeadline" Text="結果" FontSize="30" FontWeight="Bold" Foreground="White"
+                           HorizontalAlignment="Center" Margin="0,0,0,20"/>
+
+                <DataGrid FontSize="17" Name="SummaryDataGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                          HeadersVisibility="Column" Width="572" MaxHeight="390" Margin="0,0,0,24"
+                          Background="#1E1E1E" RowBackground="#2D2D30" AlternatingRowBackground="#252526"
+                          Foreground="#F1F1F1" BorderBrush="#3E3E42" GridLinesVisibility="Horizontal"
+                          HorizontalGridLinesBrush="#3E3E42">
+                    <DataGrid.ColumnHeaderStyle>
+                        <Style TargetType="DataGridColumnHeader">
+                            <Setter Property="Background" Value="#3E3E42"/>
+                            <Setter Property="Foreground" Value="White"/>
+                            <Setter Property="Padding" Value="10,6"/>
+                            <Setter Property="FontWeight" Value="Bold"/>
+                        </Style>
+                    </DataGrid.ColumnHeaderStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="指標" Binding="{Binding Label}" Width="*" MinWidth="260"/>
+                        <DataGridTextColumn Header="値" Binding="{Binding Value}" Width="208"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <Button Name="CloseButton" Content="閉じる" Click="CloseButton_Click"
+                        Width="208" Height="52" Background="#3E3E42" Foreground="White"
+                        FontSize="19" Cursor="Hand" HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Grid>
+
+    </Grid>
+</Window>

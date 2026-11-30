@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
+  <assemblyIdentity version="1.0.0.0" name="EyeContact.app"/>
+
+  <!--
+    刺激提示の座標精度のために PerMonitorV2 の DPI 対応を有効にする。
+
+    これが無いと、表示スケールが 100% 以外のモニタでは OS が画面全体を引き伸ばして
+    見せる(DPI 仮想化)。アプリから見える座標と実際の物理 px がずれるため、
+    「指定した物理 px の位置に刺激を出す」ことができなくなる。
+    PerMonitorV2 にすると仮想化が止まり、モニタをまたいだときも DPI 変更が通知される。
+
+    刺激位置はすべて物理 px で指定し、描画時に VisualTreeHelper.GetDpi で DIP に直す。
+  -->
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>
+      <!-- PerMonitorV2 を解釈できない古い OS 向けのフォールバック。 -->
+      <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
+    </windowsSettings>
+  </application>
+
+  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+    <application>
+      <!-- Windows 10/11 -->
+      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}" />
+    </application>
+  </compatibility>
+</assembly>
