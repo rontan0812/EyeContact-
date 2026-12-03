@@ -75,12 +75,15 @@ namespace EyeContact
 
             var done = new TaskCompletionSource<(ScreenMonitor?, string)>();
             var windows = new List<Window>();
+            bool finished = false;
             void Finish(ScreenMonitor? m, string msg)
             {
-                if (done.Task.IsCompleted) return;
-                foreach (var w in windows) { try { w.Close(); } catch (InvalidOperationException) { } }
+                // 先に「終わった」にしてから札を閉じる。閉じたときの Closed(=やめる)が後から結果を上書きしないように。
+                if (finished) return;
+                finished = true;
                 if (m != null) Remember(m);
                 done.TrySetResult((m, msg));
+                foreach (var w in windows) { try { w.Close(); } catch (InvalidOperationException) { } }
             }
 
             for (int i = 0; i < monitors.Count; i++)
