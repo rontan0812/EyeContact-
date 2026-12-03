@@ -29,7 +29,7 @@ namespace EyeContact
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EyeContact", "tobii_display");
 
         /// <summary>
-        /// Tobii の画面設定がそのモニタでなければ、利用者に確かめてから書き換える。結果の文を返す(何もしなくてよければ null)。
+        /// Tobii の画面設定がそのモニタでなければ、利用者に確かめてから書き換える。結果の文を返す(すでに合っていればその旨の文)。
         /// 失敗してもアプリは止めない(Tobii Experience で手で合わせればよい)。
         /// </summary>
         public static async Task<string?> EnsureAsync(Window owner, ScreenMonitor monitor)
@@ -45,7 +45,7 @@ namespace EyeContact
             {
                 return "Tobii の画面設定を調べられませんでした: " + ex.Message;
             }
-            if (plan.AlreadyMatches) return null;
+            if (plan.AlreadyMatches) return "Tobii の画面設定も、このモニタになっています。";
 
             if (MessageBox.Show(owner,
                     "Tobii の画面設定(Eye Tracker 5 が追跡する画面)が、選んだモニタと違います。\n" +
