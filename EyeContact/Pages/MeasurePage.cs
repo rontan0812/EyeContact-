@@ -123,7 +123,7 @@ namespace EyeContact
                     _ => "Sota のカメラで、患者さんが Sota を見ているかを判定します",
                 };
                 var kind = k;
-                tiles.Children.Add(Ui.Tile(k.Label, sub + $"\n(既定 {MeasureKinds.DurationSec(k)} 秒)", () => ChooseKind(kind), 520, 170));
+                tiles.Children.Add(Ui.Tile(k.Label, sub, () => ChooseKind(kind), 520, 170));
             }
             root.Children.Add(tiles);
         }
@@ -197,7 +197,7 @@ namespace EyeContact
             var status = Ui.Text("", 19);
             if (et5 == null)
             {
-                root.Children.Add(Ui.Text("まず、Eye Tracker 5 がどのモニタに付いているかを調べます(最初に 1 回だけ。覚えておきます)。"));
+                root.Children.Add(Ui.Text("まず、Eye Tracker 5 がどのモニタに付いているかを調べます。"));
                 nextLabel = "👁 Eye Tracker 5 の画面を調べる";
                 next = async () =>
                 {
@@ -248,7 +248,7 @@ namespace EyeContact
                 modes.Children.Add(rb);
             }
             root.Children.Add(Ui.Card(Ui.Stack(
-                Ui.Text("較正の方法(既定は 5 点。選んだ方法を次も使います)", 18, Brushes.White, FontWeights.Bold),
+                Ui.Text("較正の方法(既定は 5 点)", 18, Brushes.White, FontWeights.Bold),
                 modes,
                 Ui.Text("見続けるのがつらい人は「一瞬」、時間をかけられない人は「1 点」。", 16, Ui.DimBrush))));
 
