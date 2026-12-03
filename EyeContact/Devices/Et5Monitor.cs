@@ -79,7 +79,7 @@ namespace EyeContact
 
             Remember(outcome.Found);
             int index = monitors.ToList().IndexOf(outcome.Found);
-            return (outcome.Found, $"Eye Tracker 5 は「{ScreenMonitors.Label(monitors, Math.Max(0, index))}」でした。覚えました。");
+            return (outcome.Found, $"Eye Tracker 5 は「{ScreenMonitors.Label(monitors, Math.Max(0, index))}」でした。");
         }
     }
 }

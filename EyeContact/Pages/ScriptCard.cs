@@ -66,7 +66,7 @@ namespace EyeContact
                 PatientScripts.Set(key, editor.Text, defaultText());
                 SetEditing(false);
                 Refresh();
-                status.Text = "文を変えました(次からもこの文を使います)。";
+                status.Text = "文を変えました。";
                 onChanged?.Invoke();
             });
             cancelButton = Ui.Sub("やめる", () => SetEditing(false));
