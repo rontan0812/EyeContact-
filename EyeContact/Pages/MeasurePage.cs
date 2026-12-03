@@ -197,11 +197,11 @@ namespace EyeContact
             var status = Ui.Text("", 19);
             if (et5 == null)
             {
-                root.Children.Add(Ui.Text("まず、Eye Tracker 5 がどのモニタに付いているかを調べます。"));
-                nextLabel = "👁 Eye Tracker 5 の画面を調べる";
+                root.Children.Add(Ui.Text("まず、Eye Tracker 5 がどのモニタに付いているかを選びます。各モニタに番号の札が出るので、付いている方の「このモニタにする」を押してください。"));
+                nextLabel = "🖥 Eye Tracker 5 のモニタを選ぶ";
                 next = async () =>
                 {
-                    var (found, msg) = await Et5Monitor.FindAsync(Main);
+                    var (found, msg) = await Et5Monitor.ChooseByLabelAsync(Main);
                     status.Text = msg;
                     status.Foreground = found != null ? Ui.OkBrush : Ui.WarnBrush;
                     if (found != null) Show(Stage.Prepare);
@@ -254,13 +254,20 @@ namespace EyeContact
 
             var back = new List<UIElement> { Ui.Sub("← 種類を選び直す", () => Show(Stage.Kind)) };
             if (et5 != null)
-                back.Add(Ui.Sub("🖥 Eye Tracker 5 の画面を調べ直す", async () =>
+                back.Add(Ui.Sub("🖥 Eye Tracker 5 のモニタを選び直す", async () =>
                 {
-                    var (_, msg) = await Et5Monitor.FindAsync(Main);
-                    MessageBox.Show(Main, msg, "Eye Tracker 5 の画面", MessageBoxButton.OK);
+                    var (_, msg) = await Et5Monitor.ChooseByLabelAsync(Main);
+                    MessageBox.Show(Main, msg, "Eye Tracker 5 のモニタ", MessageBoxButton.OK);
                     Show(Stage.Prepare);
                 }));
-            else
+            // 札で選べないとき(どれに付いているか分からないなど)の別の手段: 視線で調べる
+            back.Add(Ui.Sub("👁 視線で調べる", async () =>
+            {
+                var (_, msg) = await Et5Monitor.FindAsync(Main);
+                MessageBox.Show(Main, msg, "Eye Tracker 5 のモニタ", MessageBoxButton.OK);
+                Show(Stage.Prepare);
+            }));
+            if (et5 == null)
                 back.Add(Ui.Sub("Eye Tracker 5 なしで進む(記録しない練習だけ)", () => Show(Stage.Ready)));
             root.Children.Add(Ui.Row(back.ToArray()));
         }
