@@ -532,11 +532,11 @@ namespace EyeContact
             }
             if (_bigText != null) _bigText.Text = $"残り {Math.Ceiling(remaining):0} 秒";
             if (_subText != null)
-                _subText.Text = $"{_kind.Label}  経過 {elapsed:0} / {_plannedSec:0} 秒" +
-                                (_kind.UsesSota ? "    " + SotaLookNow() : "") +
-                                (_kind.UsesEt5 && Et5GazeStream.Shared.State == Et5GazeState.Connected
-                                    ? (Et5GazeStream.Shared.ValidPointsPerSecond >= 10 ? "    目: 見つかっています" : "    ⚠ 目が見つかりません")
-                                    : "");
+                // 時間は上の「残り」だけを出す(経過時間は重ねて出さない)。ここには Sota の判定と目の状態だけ。
+                _subText.Text = ((_kind.UsesSota ? SotaLookNow() + "    " : "") +
+                                 (_kind.UsesEt5 && Et5GazeStream.Shared.State == Et5GazeState.Connected
+                                     ? (Et5GazeStream.Shared.ValidPointsPerSecond >= 10 ? "目: 見つかっています" : "⚠ 目が見つかりません")
+                                     : "")).Trim();
             if (remaining <= 0) _ = StopAsync(manual: false);
         }
 
