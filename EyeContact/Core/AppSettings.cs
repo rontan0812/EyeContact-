@@ -44,6 +44,12 @@ namespace EyeContact
         /// <summary>較正の方法("5" が既定。"glance" = 一瞬・"1"・"9"・"13")。</summary>
         public string CalibrationMode { get; set; } = "5";
 
+        /// <summary>
+        /// 読み上げる文を、セラピストが変えたもの(キー → 文)。キーは PatientScripts のキー(calibration / face / face_q / media / sota)
+        /// と、ゲームは "game:題名"。無ければ決まった文を使う。
+        /// </summary>
+        public Dictionary<string, string> PatientScriptOverrides { get; set; } = new();
+
         // ---- トレーニング ----
 
         /// <summary>課題ごと(キーは View のクラス名)の前回の設定。名前 → 値(TrainingScreen が読み書きする)。</summary>

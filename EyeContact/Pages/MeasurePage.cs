@@ -189,7 +189,7 @@ namespace EyeContact
             var et5 = Et5Monitor.Current();
 
             // 患者さんにしてもらうこと(どの場合も出す)。決まった教示文を出し、🔊 で読み上げられる。
-            root.Children.Add(ScriptCard(PatientScripts.Calibration, "患者さんにしてもらうこと(読み上げる文)"));
+            root.Children.Add(ScriptCard.Create("calibration", () => PatientScripts.Calibration, "患者さんにしてもらうこと(読み上げる文)"));
 
             // 次に押すボタンは、その時の状態で 1 つだけ(緑)
             string nextLabel;
@@ -263,24 +263,6 @@ namespace EyeContact
             else
                 back.Add(Ui.Sub("Eye Tracker 5 なしで進む(記録しない練習だけ)", () => Show(Stage.Ready)));
             root.Children.Add(Ui.Row(back.ToArray()));
-        }
-
-        // ---- 患者さんに読み上げる文(教示文) ----
-
-        private static readonly RuleSpeaker Speaker = new();
-
-        /// <summary>決まった教示文を大きく出し、🔊 で読み上げられる枠(伝え方をそろえるため。説明書にも同じ文がある)。</summary>
-        private static Border ScriptCard(string script, string heading = "患者さんに読み上げる文")
-        {
-            var body = Ui.Text(script, 24, Brushes.White);
-            var status = Ui.Text("", 16, Ui.DimBrush);
-            var speak = Ui.Sub("🔊 読み上げる", async () =>
-            {
-                if (Speaker.IsSpeaking) { Speaker.Stop(); return; }
-                string? err = await Speaker.SpeakAsync(script.Replace(" ", ""), 0.8);
-                status.Text = err ?? "";
-            });
-            return Ui.Card(Ui.Stack(Ui.Text(heading, 17, Ui.DimBrush), body, Ui.Row(speak), status));
         }
 
         private async Task RunCalibration(TobiiEyetrackerAnalysis.Acquisition.ScreenMonitor monitor)
@@ -367,7 +349,8 @@ namespace EyeContact
                 q.Unchecked += (_, _) => { _withQuestions = false; Show(Stage.Ready); };
                 root.Children.Add(q);
             }
-            root.Children.Add(ScriptCard(PatientScripts.Measure(kind.Key, _withQuestions) + "\n" + PatientScripts.BeforeCountdown));
+            root.Children.Add(ScriptCard.Create(PatientScripts.MeasureKey(kind.Key, _withQuestions),
+                () => PatientScripts.Measure(kind.Key, _withQuestions) + "\n" + PatientScripts.BeforeCountdown, "患者さんに読み上げる文"));
 
             var secBox = new TextBox { Width = 120, Text = MeasureKinds.DurationSec(kind).ToString(CultureInfo.InvariantCulture) };
             var secNote = Ui.Text("決めた秒数で自動で止まります。", 17, Ui.DimBrush);
