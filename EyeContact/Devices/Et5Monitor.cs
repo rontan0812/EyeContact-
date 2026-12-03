@@ -61,7 +61,24 @@ namespace EyeContact
         /// モニタごとに大きな番号の札を出し、Eye Tracker 5 が付いているモニタの札の「このモニタにする」を押して決める。
         /// 機器がつながっていなくても決められる。モニタが 1 枚ならそれに決める。決まったらその旨の文を返す(やめたら Found は null)。
         /// </summary>
-        public static Task<(ScreenMonitor? Found, string Message)> ChooseByLabelAsync(Window owner)
+        public static async Task<(ScreenMonitor? Found, string Message)> ChooseByLabelAsync(Window owner)
+        {
+            var (found, msg) = await ChooseByLabelCoreAsync(owner);
+            return (found, await WithTobiiSync(owner, found, msg));
+        }
+
+        /// <summary>
+        /// 選んだモニタに、Tobii 側の画面設定(Eye Tracker 5 が追跡する画面)も合わせる。違っていれば確かめてから書き換える。
+        /// 結果の文を元の文の後ろに足して返す。
+        /// </summary>
+        private static async Task<string> WithTobiiSync(Window owner, ScreenMonitor? found, string message)
+        {
+            if (found == null) return message;
+            string? sync = await TobiiDisplaySync.EnsureAsync(owner, found);
+            return sync == null ? message : message + "\n" + sync;
+        }
+
+        private static Task<(ScreenMonitor? Found, string Message)> ChooseByLabelCoreAsync(Window owner)
         {
             IReadOnlyList<ScreenMonitor> monitors;
             try { monitors = ScreenMonitors.Enumerate(); }
@@ -143,7 +160,8 @@ namespace EyeContact
 
             Remember(outcome.Found);
             int index = monitors.ToList().IndexOf(outcome.Found);
-            return (outcome.Found, $"Eye Tracker 5 は「{ScreenMonitors.Label(monitors, Math.Max(0, index))}」でした。");
+            return (outcome.Found, await WithTobiiSync(owner, outcome.Found,
+                $"Eye Tracker 5 は「{ScreenMonitors.Label(monitors, Math.Max(0, index))}」でした。"));
         }
     }
 }
