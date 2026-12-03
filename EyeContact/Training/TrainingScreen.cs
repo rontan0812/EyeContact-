@@ -348,7 +348,8 @@ namespace EyeContact
                 return;
             }
             double rate = SpeechRates[Math.Clamp(_rateCombo?.SelectedIndex ?? 0, 0, SpeechRates.Length - 1)].Rate;
-            string? error = await _speaker.SpeakAsync(RulesText(), rate);
+            // セラピストが読み上げる文を変えていれば、その文を読む(PatientScripts)
+            string? error = await _speaker.SpeakAsync(SpeechText(), rate);
             if (error != null)
             {
                 // 押した人の画面(分割表示ならメイン画面)に出す。
@@ -367,6 +368,9 @@ namespace EyeContact
         /// 読み上げる文。ゲームの画面に出ているルール(<see cref="TrainingScreenParts.RulesPanel"/> の文字)を、上から順に集める。
         /// 設定の枠と見本の図形(〜SampleHost)は読まない。入力方式などで文が変わっても、画面に出ている文と同じになる。
         /// </summary>
+        /// <summary>読み上げる文: 変えた文があればそれ、無ければ患者の画面のルールの文。</summary>
+        public string SpeechText() => PatientScripts.Get(PatientScripts.GameKey(Title), RulesText());
+
         public string RulesText()
         {
             var lines = new List<string>();

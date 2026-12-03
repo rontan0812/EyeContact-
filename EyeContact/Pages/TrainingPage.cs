@@ -199,11 +199,10 @@ namespace EyeContact
             _where = Ui.Text("", 18, Ui.DimBrush);
 
             _settingsHost = new StackPanel();
-            // 患者さんに読み上げる文(右の患者の画面のルールと同じ文。「ルールを読み上げる」もこの文を読む)
-            _scriptText = Ui.Text("", 20, Brushes.White);
-            _settingsHost.Children.Add(Ui.Card(Ui.Stack(
-                Ui.Text("患者さんに読み上げる文(患者の画面のルールと同じ。🔊「ルールを読み上げる」でも読めます)", 16, Ui.DimBrush),
-                _scriptText)));
+            // 患者さんに読み上げる文(既定は患者の画面のルールと同じ文。「✏ 文を変える」で変えると、「ルールを読み上げる」もその文を読む)
+            string gameKey = PatientScripts.GameKey(screen.Title);
+            _settingsHost.Children.Add(ScriptCard.Create(gameKey, () => screen.RulesText(),
+                "患者さんに読み上げる文(既定は患者の画面のルールと同じ)", fontSize: 20, bodyCreated: tb => _scriptText = tb));
             _settingsHost.Children.Add(parts.Settings);
             if (parts.StartBar is Border startBorder)
             {
@@ -312,9 +311,9 @@ namespace EyeContact
         private void RefreshLive()
         {
             if (_screen == null || _livePanel == null) return;
-            if (_scriptText != null && _screen.Phase == TrainingPhase.Explain)
+            if (_scriptText != null && _screen.Phase == TrainingPhase.Explain && _scriptText.IsVisible)
             {
-                string script = _screen.RulesText();
+                string script = _screen.SpeechText();
                 if (_scriptText.Text != script) _scriptText.Text = script;
             }
             if (_screen.IsCountingDown && _settingsScroll != null)

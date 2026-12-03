@@ -8,7 +8,33 @@ namespace EyeContact
     /// </summary>
     public static class PatientScripts
     {
-        /// <summary>計測の種類ごとの教示文(患者さんに読み上げる文)。</summary>
+        // ---- セラピストが変えた文(設定に残す) ----
+
+        /// <summary>変えた文があればそれ、無ければ決まった文。</summary>
+        public static string Get(string key, string defaultText) =>
+            AppSettingsStore.Current.PatientScriptOverrides.TryGetValue(key, out var s) && !string.IsNullOrWhiteSpace(s) ? s : defaultText;
+
+        public static bool IsChanged(string key) =>
+            AppSettingsStore.Current.PatientScriptOverrides.TryGetValue(key, out var s) && !string.IsNullOrWhiteSpace(s);
+
+        /// <summary>文を変えて残す。空や決まった文と同じなら、決まった文に戻す。</summary>
+        public static void Set(string key, string? text, string defaultText)
+        {
+            var d = AppSettingsStore.Current.PatientScriptOverrides;
+            string t = (text ?? "").Trim();
+            if (t.Length == 0 || t == defaultText.Trim()) d.Remove(key);
+            else d[key] = t;
+            AppSettingsStore.Save();
+        }
+
+        /// <summary>計測の読み上げる文のキー(「検者を見る」は黙って / 質問ありで分ける)。</summary>
+        public static string MeasureKey(string kindKey, bool withQuestions) =>
+            kindKey is "face" or "silent" or "talk" ? (withQuestions || kindKey == "talk" ? "face_q" : "face") : kindKey;
+
+        /// <summary>ゲームの読み上げる文のキー。</summary>
+        public static string GameKey(string title) => "game:" + title;
+
+        /// <summary>計測の種類ごとの教示文(患者さんに読み上げる文。決まった文)。</summary>
         public static string Measure(string kindKey, bool withQuestions = false) => kindKey switch
         {
             "face" or "silent" or "talk" when withQuestions || kindKey == "talk" => "これから いくつか 質問を します。私の 顔を 見ながら 答えてください。",
