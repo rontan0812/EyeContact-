@@ -52,6 +52,8 @@ namespace EyeContact
         private Thread? _thread;
         private volatile bool _stop;
         private int _refCount;
+        // つなぎ直しのたびに増やす。古い受信スレッドは自分の番号と違えば抜ける(2 本同時に動かさない)。
+        private volatile int _generation;
 
         // 直近 1 秒の有効な点の数を数えて、受信の速さ(点/秒)を出す。
         private readonly System.Collections.Generic.Queue<double> _recentValid = new();
@@ -193,10 +195,40 @@ namespace EyeContact
             State = Et5GazeState.Stopped;
         }
 
+        private bool Stopped(int gen) => _stop || SimActive || gen != _generation;
+
+        /// <summary>
+        /// 受信中なら、機器とのつながりを作り直す。Tobii の画面設定を変えたあとに呼ぶ
+        /// (Stream Engine はつながりを作るときに画面の情報を読むので、作り直さないと前の画面のままになる)。
+        /// 古いスレッドの終わりを少し待つ(待ち切れなくても、番号が変わっているので古いスレッドは自分で抜ける)。
+        /// </summary>
+        public void Reconnect()
+        {
+            Thread? old, next;
+            lock (_lock)
+            {
+                if (_refCount == 0 || _simProvider != null) return;
+                _generation++;
+                old = _thread;
+                Smoother.Reset();
+                State = Et5GazeState.Starting;
+                LastError = null;
+                next = new Thread(Run) { IsBackground = true, Name = "Et5GazeStream" };
+                _thread = next;
+            }
+            old?.Join(3000);
+            lock (_lock)
+            {
+                // 待っている間に止められた・もう一度つなぎ直されたなら始めない。
+                if (_refCount > 0 && !_stop && _thread == next) next.Start();
+            }
+        }
+
         // ---------------- 受信スレッド ----------------
 
         private void Run()
         {
+            int gen = _generation;
             IntPtr api = IntPtr.Zero;
             try
             {
@@ -226,7 +258,7 @@ namespace EyeContact
                     return;
                 }
 
-                while (!_stop && !SimActive)
+                while (!Stopped(gen))
                 {
                     string? url = FindFirstDevice(api);
                     if (url == null)
@@ -246,7 +278,7 @@ namespace EyeContact
 
                     try
                     {
-                        RunDevice(device);
+                        RunDevice(device, gen);
                     }
                     finally
                     {
@@ -270,7 +302,7 @@ namespace EyeContact
             }
         }
 
-        private void RunDevice(IntPtr device)
+        private void RunDevice(IntPtr device, int gen)
         {
             int r = Native.tobii_gaze_point_subscribe(device, _gazeCallback, IntPtr.Zero);
             if (r != Native.NO_ERROR)
@@ -283,7 +315,7 @@ namespace EyeContact
             State = Et5GazeState.Connected;
             LastError = null;
             var devices = new[] { device };
-            while (!_stop && !SimActive)
+            while (!Stopped(gen))
             {
                 r = Native.tobii_wait_for_callbacks(1, devices);
                 if (r == Native.NO_ERROR || r == Native.TIMED_OUT)
@@ -296,7 +328,7 @@ namespace EyeContact
                     // ケーブルが抜けた・PC がスリープから戻った等。つなぎ直す。
                     State = Et5GazeState.Reconnecting;
                     Smoother.Reset();
-                    while (!_stop && !SimActive)
+                    while (!Stopped(gen))
                     {
                         if (Native.tobii_device_reconnect(device) == Native.NO_ERROR)
                         {
