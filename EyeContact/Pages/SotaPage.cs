@@ -76,7 +76,7 @@ namespace EyeContact
             _recButton = Ui.Sub("⏺ 録画", ToggleRecording);
             _taskButton = Ui.Primary("▶ 課題を始める", () => _ = ToggleTaskAsync());
 
-            // ---- 左: 接続・動きと話す ----
+            // ---- 左: ① つなぐ・③ 課題 / 右: ② カメラ・動きと話す(左右の高さがそろうように分ける) ----
             var left = new StackPanel { Margin = new Thickness(0, 0, 20, 0) };
             if (_returnToMeasure)
             {
@@ -107,14 +107,14 @@ namespace EyeContact
             }
             var say = Ui.Sub("🗣 話す", () => _ = SayAsync());
             _sayBox.KeyDown += (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; _ = SayAsync(); } };
-            left.Children.Add(Ui.Card(Ui.Stack(Ui.Text("動きと話す", 22, Brushes.White, FontWeights.Bold), _actions, Ui.Row(_sayBox, say))));
+            var actionsCard = Ui.Card(Ui.Stack(Ui.Text("動きと話す", 22, Brushes.White, FontWeights.Bold), _actions, Ui.Row(_sayBox, say)));
 
-            // ---- 右: カメラ・課題 ----
             var right = new StackPanel();
             var camCard = Ui.Stack(Ui.Text("② カメラを見る", 22, Brushes.White, FontWeights.Bold),
                 new Border { Background = Brushes.Black, Child = _camImage, Margin = new Thickness(0, 0, 0, 8) },
                 _lookText, _camInfo, Ui.Row(_camButton, _recButton), _camStatus);
             right.Children.Add(Ui.Card(camCard));
+            right.Children.Add(actionsCard);
 
             _cueCombo.Items.Add("言葉と手");
             _cueCombo.Items.Add("手だけ");
@@ -129,7 +129,7 @@ namespace EyeContact
                 Ui.Text("基本姿勢 → Sota を見るのを待つ(最大 5 秒) → 手を上げて「右を向いてね」 → 決めた秒数向けたらほめる、時間切れならはげます。", 16, Ui.DimBrush),
                 Ui.Labeled("回数:", _countBox, 200), Ui.Labeled("待つ秒数:", _limitBox, 200), Ui.Labeled("向き続ける秒数:", _holdBox, 200),
                 Ui.Labeled("伝え方:", _cueCombo, 200), _mirrorCheck, new Border { Height = 10 }, _taskButton, _taskStatus, results);
-            right.Children.Add(Ui.Card(task));
+            left.Children.Add(Ui.Card(task));
 
             var grid = new Grid { Margin = new Thickness(32, 20, 32, 20) };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
