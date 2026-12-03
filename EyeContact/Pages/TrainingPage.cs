@@ -70,8 +70,14 @@ namespace EyeContact
 
         public override bool ShowDeviceStatus => true;
 
+        /// <summary>
+        /// 本番のゲーム中(3・2・1 を数えている間も)だけ、ほかの画面に移れないようにする。
+        /// 始める前(設定・練習の前後)や結果を出した後は、そのまま移れる(ゲームの画面は自動で閉じる)。
+        /// </summary>
         public override string? CannotLeaveReason =>
-            _view != null ? "ゲームの画面が開いています。終わってから(または「■ 中断」してから)、「閉じる」で閉じてください。" : null;
+            _view != null && _screen != null && !_screen.IsPractice && (_screen.IsCountingDown || _screen.Phase == TrainingPhase.Task)
+                ? "ゲームの最中です。「■ 中断して結果を出す」で止めてから移ってください。"
+                : null;
 
         public override void OnShown() => ShowList();
 
@@ -199,6 +205,9 @@ namespace EyeContact
             _where = Ui.Text("", 18, Ui.DimBrush);
 
             _settingsHost = new StackPanel();
+            // 始める前なら、いつでもゲームの一覧に戻れる(ゲームの画面は閉じる)
+            _settingsHost.Children.Add(Ui.Sub("← ゲームを選び直す", () => _view?.Close()));
+            _settingsHost.Children.Add(new Border { Height = 8 });
             // 患者さんに読み上げる文(既定は患者の画面のルールと同じ文。「✏ 文を変える」で変えると、「ルールを読み上げる」もその文を読む)
             string gameKey = PatientScripts.GameKey(screen.Title);
             _settingsHost.Children.Add(ScriptCard.Create(gameKey, () => screen.RulesText(),
