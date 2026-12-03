@@ -9,10 +9,10 @@ namespace EyeContact
     public static class PatientScripts
     {
         /// <summary>計測の種類ごとの教示文(患者さんに読み上げる文)。</summary>
-        public static string Measure(string kindKey) => kindKey switch
+        public static string Measure(string kindKey, bool withQuestions = false) => kindKey switch
         {
-            "silent" => "これから 少しの あいだ、私の 顔を 見ていてください。話さなくて だいじょうぶです。",
-            "talk" => "これから いくつか 質問を します。私の 顔を 見ながら 答えてください。",
+            "face" or "silent" or "talk" when withQuestions || kindKey == "talk" => "これから いくつか 質問を します。私の 顔を 見ながら 答えてください。",
+            "face" or "silent" => "これから 少しの あいだ、私の 顔を 見ていてください。話さなくて だいじょうぶです。",
             "media" => "画面に 写真や 動画が 出ます。画面を 見ていてください。",
             _ => "ロボットの ソータが 話します。ソータを 見ていてください。",
         };

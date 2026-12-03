@@ -16,7 +16,7 @@ namespace EyeContact
 {
     /// <summary>
     /// 計測: 「種類を選ぶ → 較正 → 開始 → 自動で止まる → 保存」の一本道。画面にはその段階のボタンだけを出す。
-    /// ・種類: 黙って見つめる / 質問に答えながら / 画面の画像・動画を見る / Sota を見る(画像・動画は前回のファイルを覚える)
+    /// ・種類: 検者を見る(黙って / 質問に答えながら) / 画面の画像・動画を見る / Sota を見る(画像・動画は前回のファイルを覚える)
     /// ・計測時間: 種類ごとに既定の秒数を持ち、画面で変えられる。決めた秒数で自動で止める
     /// ・較正: 既定は 5 点。ほかの方法は畳んでおく。終わったら「視線を確かめる」で合っているかを見られる
     /// ・開始: 黒い画面で「3・2・1」と数え、音を鳴らしてから始める。終わるときも音で知らせる
@@ -118,8 +118,7 @@ namespace EyeContact
             {
                 string sub = k.Key switch
                 {
-                    "silent" => "検者が画面の後ろに座り、患者さんは検者を黙って見つめます",
-                    "talk" => "検者が画面の後ろに座り、質問に答えてもらいながら測ります",
+                    "face" => "検者が画面の後ろに座り、患者さんに検者を見てもらいます(黙って / 質問に答えながら)",
                     "media" => "患者さんの画面に画像や動画を出して見てもらいます",
                     _ => "Sota のカメラで、患者さんが Sota を見ているかを判定します",
                 };
@@ -355,13 +354,20 @@ namespace EyeContact
             root.Children.Add(Ui.Heading($"③ 開始 — {kind.Label}"));
             string how = kind.Key switch
             {
-                "silent" => "検者は画面の後ろに座り、患者さんは検者を黙って見つめます。患者さんの画面は黒くなります。",
-                "talk" => "検者は画面の後ろに座り、質問をして答えてもらいます。患者さんの画面は黒くなります。",
+                "face" => "検者は画面の後ろに座り、患者さんに検者を見てもらいます。患者さんの画面は黒くなります。",
                 "media" => $"患者さんの画面に「{Path.GetFileName(AppSettingsStore.Current.LastMediaPath)}」を出します。",
                 _ => "患者さんに Sota を見てもらいます。",
             };
             root.Children.Add(Ui.Text(how));
-            root.Children.Add(ScriptCard(PatientScripts.Measure(kind.Key) + "\n" + PatientScripts.BeforeCountdown));
+            if (kind == MeasureKinds.Face)
+            {
+                // 黙って見つめるか、質問に答えながらか(計測の情報に残る。読み上げる文も変わる)
+                var q = new CheckBox { Content = "質問に答えてもらいながら測る", IsChecked = _withQuestions, Margin = new Thickness(0, 6, 0, 6) };
+                q.Checked += (_, _) => { _withQuestions = true; Show(Stage.Ready); };
+                q.Unchecked += (_, _) => { _withQuestions = false; Show(Stage.Ready); };
+                root.Children.Add(q);
+            }
+            root.Children.Add(ScriptCard(PatientScripts.Measure(kind.Key, _withQuestions) + "\n" + PatientScripts.BeforeCountdown));
 
             var secBox = new TextBox { Width = 120, Text = MeasureKinds.DurationSec(kind).ToString(CultureInfo.InvariantCulture) };
             var secNote = Ui.Text("決めた秒数で自動で止まります。", 17, Ui.DimBrush);
@@ -415,6 +421,8 @@ namespace EyeContact
         /// 患者さんに流れを分かってもらう・機器がない所で手順を覚えるのに使う。
         /// </summary>
         private bool _rehearsal;
+        /// <summary>「検者を見る」を、質問に答えてもらいながら測るか。</summary>
+        private bool _withQuestions;
 
         private async Task StartAsync(bool rehearsal = false)
         {
@@ -625,7 +633,9 @@ namespace EyeContact
             var monitor = Et5Monitor.Current();
             var info = new MeasurementInfo
             {
-                PatientId = Main.PatientId!, Kind = kind.Key, KindLabel = kind.Label, StartedAt = _startedAt,
+                PatientId = Main.PatientId!, Kind = kind.Key, StartedAt = _startedAt,
+                KindLabel = kind == MeasureKinds.Face ? kind.Label + (_withQuestions ? "(質問あり)" : "(黙って)") : kind.Label,
+                WithQuestions = kind == MeasureKinds.Face && _withQuestions,
                 PlannedSec = _plannedSec, ActualSec = Math.Round(actualSec, 1), Stopped = stoppedEarly,
                 MonitorWidthPx = monitor?.WidthPx ?? 1920, MonitorHeightPx = monitor?.HeightPx ?? 1080,
                 Calibration = _calibrationNote,
@@ -786,7 +796,7 @@ namespace EyeContact
         private void ShowPatientResult(MeasurementInfo info)
         {
             var kind = MeasureKinds.ByKey(info.Kind)!;
-            string label = kind.Key switch { "silent" or "talk" => "こちらを見ていた割合", "media" => "画面を見ていた割合", _ => "Sota を見ていた割合" };
+            string label = kind.Key switch { "face" or "silent" or "talk" => "こちらを見ていた割合", "media" => "画面を見ていた割合", _ => "Sota を見ていた割合" };
             double? now = kind.UsesSota ? info.SotaLookingRatio * 100 : info.InvalidFraction is double f ? (1 - f) * 100 : null;
             string header = kind.UsesSota ? "Sotaを見ていた割合(%)" : "視線が取れた割合(%)";
             var rows = ResultBook.Read(info.PatientId, kind.SheetName);
