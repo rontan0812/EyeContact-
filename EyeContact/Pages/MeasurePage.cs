@@ -123,7 +123,7 @@ namespace EyeContact
                     _ => "Sota のカメラで、患者さんが Sota を見ているかを判定します",
                 };
                 var kind = k;
-                tiles.Children.Add(Ui.Tile(k.Label, sub + $"\n(既定 {MeasureKinds.DurationSec(k)} 秒)", () => ChooseKind(kind), 520, 170));
+                tiles.Children.Add(Ui.Tile(k.Label, sub, () => ChooseKind(kind), 520, 170));
             }
             root.Children.Add(tiles);
         }
