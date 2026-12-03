@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Media;
 using TobiiEyetrackerAnalysis.Acquisition;
 
 namespace EyeContact
@@ -56,7 +58,66 @@ namespace EyeContact
             a.LeftPx == b.LeftPx && a.TopPx == b.TopPx && a.WidthPx == b.WidthPx && a.HeightPx == b.HeightPx;
 
         /// <summary>
-        /// 画面ごとに ● を出して見てもらい、Eye Tracker 5 のモニタを決める。決まったら覚えて、その旨の文を返す。
+        /// モニタごとに大きな番号の札を出し、Eye Tracker 5 が付いているモニタの札の「このモニタにする」を押して決める。
+        /// 機器がつながっていなくても決められる。モニタが 1 枚ならそれに決める。決まったらその旨の文を返す(やめたら Found は null)。
+        /// </summary>
+        public static Task<(ScreenMonitor? Found, string Message)> ChooseByLabelAsync(Window owner)
+        {
+            IReadOnlyList<ScreenMonitor> monitors;
+            try { monitors = ScreenMonitors.Enumerate(); }
+            catch (Exception ex) { return Task.FromResult<(ScreenMonitor?, string)>((null, "モニタの一覧を取れませんでした: " + ex.Message)); }
+            if (monitors.Count == 0) return Task.FromResult<(ScreenMonitor?, string)>((null, "モニタが見つかりませんでした。"));
+            if (monitors.Count == 1)
+            {
+                Remember(monitors[0]);
+                return Task.FromResult<(ScreenMonitor?, string)>((monitors[0], "モニタが 1 枚なので、このモニタにしました。"));
+            }
+
+            var done = new TaskCompletionSource<(ScreenMonitor?, string)>();
+            var windows = new List<Window>();
+            void Finish(ScreenMonitor? m, string msg)
+            {
+                if (done.Task.IsCompleted) return;
+                foreach (var w in windows) { try { w.Close(); } catch (InvalidOperationException) { } }
+                if (m != null) Remember(m);
+                done.TrySetResult((m, msg));
+            }
+
+            for (int i = 0; i < monitors.Count; i++)
+            {
+                var m = monitors[i];
+                string label = ScreenMonitors.Label(monitors, i);
+                var choose = new Button
+                {
+                    Content = "このモニタにする", FontSize = 30, FontWeight = FontWeights.Bold, Padding = new Thickness(30, 12, 30, 12),
+                    Background = new SolidColorBrush(Color.FromRgb(0x2E, 0xA0, 0x43)), Foreground = Brushes.White, Margin = new Thickness(0, 10, 0, 10),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                };
+                choose.Click += (_, _) => Finish(m, $"Eye Tracker 5 のモニタを「{label}」にしました。");
+                var cancel = new Button { Content = "やめる", FontSize = 20, Padding = new Thickness(20, 6, 20, 6), HorizontalAlignment = HorizontalAlignment.Center };
+                cancel.Click += (_, _) => Finish(null, "選ぶのをやめました。");
+                var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                panel.Children.Add(new TextBlock { Text = (i + 1).ToString(), FontSize = 150, FontWeight = FontWeights.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center });
+                panel.Children.Add(new TextBlock { Text = label, FontSize = 18, Foreground = Brushes.LightGray, HorizontalAlignment = HorizontalAlignment.Center, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center });
+                panel.Children.Add(new TextBlock { Text = "Eye Tracker 5 がこのモニタに付いていれば、押してください", FontSize = 20, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 0) });
+                panel.Children.Add(choose);
+                panel.Children.Add(cancel);
+                var w = new Window
+                {
+                    Content = new Border { Background = new SolidColorBrush(Color.FromRgb(0x0E, 0x63, 0x9C)), BorderBrush = Brushes.White, BorderThickness = new Thickness(4), Child = panel },
+                    WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Topmost = true,
+                    WindowStartupLocation = WindowStartupLocation.Manual, Owner = owner, Width = 700, Height = 520,
+                };
+                w.SourceInitialized += (_, _) => ScreenMonitors.MoveCenteredTo(w, m, 900, 640);
+                w.Closed += (_, _) => Finish(null, "選ぶのをやめました。");
+                windows.Add(w);
+            }
+            foreach (var w in windows) w.Show();
+            return done.Task;
+        }
+
+        /// <summary>
+        /// 画面ごとに ● を出して見てもらい、Eye Tracker 5 のモニタを決める(視線で調べる。ラベルで選べないときの別の手段)。決まったら覚えて、その旨の文を返す。
         /// 決まらなければ理由の文を返す(Found は null)。
         /// </summary>
         public static async Task<(ScreenMonitor? Found, string Message)> FindAsync(Window owner)

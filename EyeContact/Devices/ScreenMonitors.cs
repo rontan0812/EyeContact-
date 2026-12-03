@@ -119,6 +119,15 @@ namespace EyeContact
             window.WindowState = System.Windows.WindowState.Maximized;
         }
 
+        /// <summary>窓を、そのモニタの真ん中に、決めた大きさ(px)で置く。</summary>
+        public static void MoveCenteredTo(System.Windows.Window window, ScreenMonitor monitor, int widthPx, int heightPx)
+        {
+            IntPtr hwnd = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+            if (hwnd == IntPtr.Zero) return;
+            int w = Math.Min(widthPx, monitor.WidthPx - 40), h = Math.Min(heightPx, monitor.HeightPx - 40);
+            SetWindowPos(hwnd, IntPtr.Zero, monitor.LeftPx + (monitor.WidthPx - w) / 2, monitor.TopPx + (monitor.HeightPx - h) / 2, w, h, SWP_NOZORDER);
+        }
+
         // ---- Win32 ----
 
         private const uint MONITOR_DEFAULTTONEAREST = 2;
