@@ -151,6 +151,10 @@ namespace EyeContact
             string? now = TobiiDisplayConfig.ReadDisplayInfoId(File.ReadAllBytes(Path.Combine(plan.RuntimeDir, "displayinfo.setpm")));
             if (!string.Equals(now, plan.InstanceId, StringComparison.OrdinalIgnoreCase))
                 return "Tobii の画面設定を書き込みましたが、反映を確かめられませんでした。Tobii Experience で画面を確かめてください。";
+            // 視線の受け取りをつなぎ直す(つながりを作るときに画面の情報を読むので、そのままだと前の画面のまま)。
+            // 出ている「視線を確かめる」も、前の画面のつもりで出しているので閉じる。
+            CalibrationService.Shared.CloseGazeCheck();
+            await Task.Run(() => Et5GazeStream.Shared.Reconnect());
             return "Tobii の画面設定もこのモニタに合わせました。視線の位置は「視線を確かめる」で確かめてください" +
                    "(取り付けの傾きは前の画面の値を使っています。ずれは較正で直ります)。";
         }
