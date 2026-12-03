@@ -118,7 +118,7 @@ namespace EyeContact
         {
             Step = 1;
             var grid = new UniformGrid2x2();
-            grid.Add(Ui.Tile("👁 計測", "視線を測る(黙って見つめる・質問・画像や動画・Sota)", () => Main.Navigate(new MeasurePage()), 460, 230));
+            grid.Add(Ui.Tile("👁 計測", "視線を測る(検者を見る・画像や動画・Sota)", () => Main.Navigate(new MeasurePage()), 460, 230));
             grid.Add(Ui.Tile("🧠 トレーニング", "4 つのゲーム(持続性注意・記号抹消・後出しじゃんけん・神経衰弱)", () => Main.Navigate(new TrainingPage()), 460, 230));
             grid.Add(Ui.Tile("🤖 Sota", "つなぐ・カメラを見る・課題「右・左を向く」", () => Main.Navigate(new SotaPage()), 460, 230));
             grid.Add(Ui.Tile("📊 結果", "どこをどれだけ見たか・前回との比較", () => Main.Navigate(new ResultsPage()), 460, 230));

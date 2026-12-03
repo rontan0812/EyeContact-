@@ -21,14 +21,21 @@ namespace EyeContact
     /// </summary>
     public static class MeasureKinds
     {
-        public static readonly MeasureKind Silent = new("silent", "黙って見つめる", "見つめる", 30, UsesEt5: true, UsesMedia: false, UsesSota: false);
-        public static readonly MeasureKind Talk = new("talk", "質問に答えながら", "質問", 120, UsesEt5: true, UsesMedia: false, UsesSota: false);
+        /// <summary>検者(画面の後ろに座る)を見る。黙って見つめるか、質問に答えながらかは、開始の画面で選ぶ(1 つの種類にまとめた)。</summary>
+        public static readonly MeasureKind Face = new("face", "検者を見る", "検者", 60, UsesEt5: true, UsesMedia: false, UsesSota: false);
         public static readonly MeasureKind Media = new("media", "画面の画像・動画を見る", "画像動画", 30, UsesEt5: true, UsesMedia: true, UsesSota: false);
         public static readonly MeasureKind Sota = new("sota", "Sota を見る", "Sota", 30, UsesEt5: false, UsesMedia: false, UsesSota: true);
 
-        public static IReadOnlyList<MeasureKind> All { get; } = new[] { Silent, Talk, Media, Sota };
+        public static IReadOnlyList<MeasureKind> All { get; } = new[] { Face, Media, Sota };
 
-        public static MeasureKind? ByKey(string? key) => All.FirstOrDefault(k => k.Key == key);
+        /// <summary>まとめる前の種類(「黙って見つめる」「質問に答えながら」)。前に保存した計測を開くためだけに残す。</summary>
+        private static readonly MeasureKind[] Legacy =
+        {
+            new("silent", "黙って見つめる", "見つめる", 30, UsesEt5: true, UsesMedia: false, UsesSota: false),
+            new("talk", "質問に答えながら", "質問", 120, UsesEt5: true, UsesMedia: false, UsesSota: false),
+        };
+
+        public static MeasureKind? ByKey(string? key) => All.Concat(Legacy).FirstOrDefault(k => k.Key == key);
 
         /// <summary>この種類の計測時間(秒。前回変えた値があればそれ)。</summary>
         public static int DurationSec(MeasureKind kind) =>
@@ -48,6 +55,8 @@ namespace EyeContact
         public double ActualSec { get; set; }
         /// <summary>途中で止めたか。</summary>
         public bool Stopped { get; set; }
+        /// <summary>「検者を見る」で、質問に答えてもらいながら測ったか。</summary>
+        public bool WithQuestions { get; set; }
         /// <summary>視線データ(info.json からの相対パス)。無ければ null。</summary>
         public string? GazeFile { get; set; }
         /// <summary>刺激の画像・動画(info.json からの相対パス。画像は計測のフォルダに写しを置く。動画は元の場所の絶対パス)。</summary>
