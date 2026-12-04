@@ -170,14 +170,40 @@ namespace GazeAnalysisCore.Tests
         }
 
         [Fact]
-        public void BuildSwitchScript_BacksUpBeforeOverwriting()
+        public void ServiceScript_BacksUpBeforeOverwriting_AndOnlyWritesFixedPlaces()
         {
-            string s = TobiiDisplayConfig.BuildSwitchScript(@"C:\rt", @"C:\ui", @"C:\new", @"C:\bak", @"C:\log.txt");
-            int backup = s.IndexOf("$bak -Force", StringComparison.Ordinal);
-            int write = s.IndexOf("$rt -Force", StringComparison.Ordinal);
+            string s = TobiiDisplayConfig.ServiceScript;
+            int backup = s.IndexOf("-Destination $bak", StringComparison.Ordinal);
+            int write = s.IndexOf("-Destination $rt", StringComparison.Ordinal);
             Assert.True(backup > 0 && write > backup);
-            Assert.Contains("'C:\\rt'", s);
-            Assert.Contains("exit 1", s);
+            // 利用者が置いたファイルは、作業場所に写して確かめてから使う。
+            Assert.Contains("Test-SameShape", s);
+            Assert.Contains("ReparsePoint", s);
+            Assert.DoesNotContain("param(", s);
         }
+
+        [Fact]
+        public void Scripts_ParseInWindowsPowerShell()
+        {
+            if (!OperatingSystem.IsWindows()) return;
+            foreach (string script in new[] { TobiiDisplayConfig.ServiceScript, TobiiDisplayConfig.InstallScript })
+            {
+                string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".ps1");
+                System.IO.File.WriteAllText(path, TobiiDisplayConfig.NormalizeScript(script).Replace("\n", "\r\n"), new UTF8Encoding(true));
+                try
+                {
+                    var psi = new System.Diagnostics.ProcessStartInfo("powershell.exe",
+                        "-NoProfile -Command \"$e=$null; [void][System.Management.Automation.Language.Parser]::ParseFile('" + path +
+                        "',[ref]$null,[ref]$e); if ($e) { $e | ForEach-Object { $_.Message }; exit 1 }\"")
+                    { RedirectStandardOutput = true, UseShellExecute = false };
+                    using var p = System.Diagnostics.Process.Start(psi)!;
+                    string output = p.StandardOutput.ReadToEnd();
+                    p.WaitForExit();
+                    Assert.True(p.ExitCode == 0, output);
+                }
+                finally { System.IO.File.Delete(path); }
+            }
+        }
+
     }
 }

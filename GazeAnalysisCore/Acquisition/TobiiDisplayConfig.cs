@@ -204,45 +204,158 @@ namespace TobiiEyetrackerAnalysis.Acquisition
             return s.Trim('/').Length > 0 ? s.Trim('/') : null;
         }
 
+        // ---------------- 管理者の許可を初回だけにする仕組み ----------------
+        // Tobii の大元の設定(ProgramData)の書き換えと Tobii のサービスの再起動には管理者の権限が要る。
+        // 毎回 UAC を出さないよう、初回だけ管理者の許可をもらって「SYSTEM で動く Windows のタスク」を登録し、
+        // 2 回目からは利用者がそのタスクを起こすだけにする(Tobii Experience が Tobii のサービスに頼むのと同じ形)。
+        // タスクにできることは、依頼のファイルを厳しく確かめたうえで Tobii の画面設定ファイル 2 つを差し替え、
+        // Tobii のサービスを起動し直すことだけ。書き込む先は利用者には選ばせない。
+
+        /// <summary>タスクの場所(タスク スケジューラ)。</summary>
+        public const string SwitchTaskPath = @"\EyeContact\";
+        /// <summary>タスクの名前。</summary>
+        public const string SwitchTaskName = "TobiiDisplaySwitch";
+        /// <summary>ProgramData の下の作業場所。request に依頼を置き、status\result.txt に結果が出る。</summary>
+        public const string SwitchBaseRelative = @"EyeContact\TobiiDisplay";
+
+        /// <summary>改行をそろえる(書いたものと置いてあるものを比べるため)。</summary>
+        public static string NormalizeScript(string s) => s.Replace("\r\n", "\n").TrimStart('﻿').Trim();
+
         /// <summary>
-        /// 管理者として実行する PowerShell の台本。Tobii のサービスを止め、今のファイルを控えに写し、
-        /// 新しいファイルを置いて、サービスを起こし直す。どこかで失敗したら控えから戻して 1 で終わる。
+        /// タスクが SYSTEM で動かすスクリプト(引数なし。ProgramData\EyeContact\TobiiDisplay\switch.ps1 に置く)。
+        /// request の id.txt・serial.txt・displayinfo.setpm・screenplane.setpm を読み、status\result.txt に「番号 ok」か「番号 error: 理由」を書く。
         /// </summary>
-        public static string BuildSwitchScript(string runtimeDir, string interactionDir, string stagedDir, string backupDir, string logPath)
-        {
-            static string Q(string s) => "'" + s.Replace("'", "''") + "'";
-            var sb = new StringBuilder();
-            sb.AppendLine("$ErrorActionPreference = 'Stop'");
-            sb.AppendLine($"$rt = {Q(runtimeDir)}");
-            sb.AppendLine($"$ui = {Q(interactionDir)}");
-            sb.AppendLine($"$src = {Q(stagedDir)}");
-            sb.AppendLine($"$bak = {Q(backupDir)}");
-            sb.AppendLine($"$log = {Q(logPath)}");
-            sb.AppendLine("$svc = @(Get-Service | Where-Object { $_.Name -like '*Tobii*' -or $_.DisplayName -like '*Tobii*' })");
-            sb.AppendLine("$wasRunning = @($svc | Where-Object Status -eq 'Running')");
-            sb.AppendLine("function Stop-Tobii { $wasRunning | Stop-Service -Force; Get-Process | Where-Object { $_.ProcessName -like 'Tobii*' } | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2 }");
-            sb.AppendLine("function Start-Tobii { $wasRunning | Start-Service }");
-            sb.AppendLine("try {");
-            sb.AppendLine("  Stop-Tobii");
-            sb.AppendLine("  New-Item -ItemType Directory -Force -Path $bak | Out-Null");
-            sb.AppendLine("  Copy-Item (Join-Path $rt 'displayinfo.setpm'), (Join-Path $rt 'screenplane.setpm') $bak -Force");
-            sb.AppendLine("  if (Test-Path (Join-Path $ui 'engine.trackingSpaces.txt')) { Copy-Item (Join-Path $ui 'engine.trackingSpaces.txt') $bak -Force }");
-            sb.AppendLine("  Copy-Item (Join-Path $src 'displayinfo.setpm'), (Join-Path $src 'screenplane.setpm') $rt -Force");
-            sb.AppendLine("  Copy-Item (Join-Path $src 'engine.trackingSpaces.txt') $ui -Force");
-            sb.AppendLine("  Start-Tobii");
-            sb.AppendLine("  'ok' | Out-File -Encoding utf8 $log");
-            sb.AppendLine("  exit 0");
-            sb.AppendLine("} catch {");
-            sb.AppendLine("  $msg = $_.Exception.Message");
-            sb.AppendLine("  try {");
-            sb.AppendLine("    if (Test-Path (Join-Path $bak 'displayinfo.setpm')) { Copy-Item (Join-Path $bak 'displayinfo.setpm'), (Join-Path $bak 'screenplane.setpm') $rt -Force }");
-            sb.AppendLine("    if (Test-Path (Join-Path $bak 'engine.trackingSpaces.txt')) { Copy-Item (Join-Path $bak 'engine.trackingSpaces.txt') $ui -Force }");
-            sb.AppendLine("  } catch { $msg += ' / 元に戻すのにも失敗: ' + $_.Exception.Message }");
-            sb.AppendLine("  try { Start-Tobii } catch { }");
-            sb.AppendLine("  ('error: ' + $msg) | Out-File -Encoding utf8 $log");
-            sb.AppendLine("  exit 1");
-            sb.AppendLine("}");
-            return sb.ToString();
-        }
+        public const string ServiceScript = """
+# EyeContact: Tobii の画面設定を差し替える(Windows のタスクから SYSTEM で動く)。
+# 依頼は利用者が request に置く。中身を厳しく確かめ、書き込む先は Tobii の画面設定ファイル 2 つだけに限る。
+$ErrorActionPreference = 'Stop'
+$base = Join-Path $env:ProgramData 'EyeContact\TobiiDisplay'
+$req = Join-Path $base 'request'
+$work = Join-Path $base 'work'
+$status = Join-Path $base 'status\result.txt'
+$rtRoot = Join-Path $env:ProgramData 'Tobii\Tobii Platform Runtime'
+$names = @('displayinfo.setpm', 'screenplane.setpm')
+$id = 'unknown'
+$wasRunning = @()
+$rt = $null
+$bak = $null
+$replacing = $false
+
+function Read-Request([string]$name) {
+  $item = Get-Item -LiteralPath (Join-Path $req $name) -Force
+  if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "$name が普通のファイルではありません" }
+  if ($item.Length -gt 4096) { throw "$name が大きすぎます" }
+  $bytes = [IO.File]::ReadAllBytes($item.FullName)
+  [IO.File]::WriteAllBytes((Join-Path $work $name), $bytes)
+  return ,$bytes
+}
+
+# 見出し(4, 1, 本文の長さ)と全体の長さが、今あるファイルと同じか。
+function Test-SameShape([byte[]]$new, [byte[]]$cur) {
+  if ($cur.Length -lt 12 -or $new.Length -ne $cur.Length) { return $false }
+  for ($i = 0; $i -lt 12; $i++) { if ($new[$i] -ne $cur[$i]) { return $false } }
+  return ([BitConverter]::ToInt32($cur, 0) -eq 4) -and ([BitConverter]::ToInt32($cur, 4) -eq 1) -and ([BitConverter]::ToInt32($cur, 8) -eq ($cur.Length - 12))
+}
+
+try {
+  if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
+  New-Item -ItemType Directory -Path $work | Out-Null
+
+  $idText = [Text.Encoding]::ASCII.GetString((Read-Request 'id.txt')).Trim()
+  if ($idText -notmatch '^[0-9a-f]{32}$') { throw '依頼の番号の形が違います' }
+  $id = $idText
+  $serial = [Text.Encoding]::ASCII.GetString((Read-Request 'serial.txt')).Trim()
+  if ($serial -notmatch '^[A-Za-z0-9_-]{1,64}$') { throw 'アイトラッカーの番号の形が違います' }
+  $rt = Get-ChildItem -LiteralPath $rtRoot -Directory | ForEach-Object { Join-Path $_.FullName $serial } |
+    Where-Object { Test-Path -LiteralPath (Join-Path $_ 'displayinfo.setpm') } | Select-Object -First 1
+  if (-not $rt) { throw "アイトラッカー $serial の設定フォルダが見つかりません" }
+
+  $di = Read-Request 'displayinfo.setpm'
+  $sp = Read-Request 'screenplane.setpm'
+  if (-not (Test-SameShape $di ([IO.File]::ReadAllBytes((Join-Path $rt 'displayinfo.setpm'))))) { throw 'displayinfo.setpm の形が今のファイルと違います' }
+  if (-not (Test-SameShape $sp ([IO.File]::ReadAllBytes((Join-Path $rt 'screenplane.setpm'))))) { throw 'screenplane.setpm の形が今のファイルと違います' }
+  for ($i = 12; $i -lt $di.Length; $i++) {
+    $b = $di[$i]
+    if ($b -ne 0 -and ($b -lt 0x20 -or $b -gt 0x7E)) { throw 'displayinfo.setpm に使えない文字があります' }
+  }
+  for ($i = 12; $i -lt $sp.Length; $i += 4) {
+    $v = [BitConverter]::ToSingle($sp, $i)
+    if ([float]::IsNaN($v) -or [Math]::Abs($v) -gt 5000) { throw 'screenplane.setpm の値が範囲外です' }
+  }
+
+  $svc = @(Get-Service | Where-Object { $_.Name -like '*Tobii*' -or $_.DisplayName -like '*Tobii*' })
+  $wasRunning = @($svc | Where-Object Status -eq 'Running')
+  $wasRunning | Stop-Service -Force
+  Get-Process | Where-Object { $_.ProcessName -like 'Tobii*' } | Stop-Process -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Seconds 2
+
+  $bak = Join-Path $base ('backup\' + $serial)
+  New-Item -ItemType Directory -Force -Path $bak | Out-Null
+  foreach ($n in $names) { Copy-Item -LiteralPath (Join-Path $rt $n) -Destination $bak -Force }
+  $replacing = $true
+  foreach ($n in $names) { Copy-Item -LiteralPath (Join-Path $work $n) -Destination $rt -Force }
+
+  $wasRunning | Start-Service
+  Set-Content -LiteralPath $status -Value "$id ok" -Encoding UTF8
+  exit 0
+} catch {
+  $msg = $_.Exception.Message
+  if ($replacing) {
+    try { foreach ($n in $names) { Copy-Item -LiteralPath (Join-Path $bak $n) -Destination $rt -Force } }
+    catch { $msg += ' / 元に戻すのにも失敗: ' + $_.Exception.Message }
+  }
+  try { $wasRunning | Start-Service } catch { }
+  try { Set-Content -LiteralPath $status -Value ("$id error: " + $msg) -Encoding UTF8 } catch { }
+  exit 1
+}
+""";
+
+        /// <summary>
+        /// 初回だけ管理者として動かす準備のスクリプト。引数: -Src(置く switch.ps1 の元)、-Log(結果を書くファイル)。
+        /// 作業場所を作って権限を絞り(利用者は request にファイルを置けるだけ)、switch.ps1 を置き、タスクを登録する。
+        /// </summary>
+        public const string InstallScript = """
+# EyeContact: Tobii の画面設定を切り替えるタスクを登録する(初回だけ、管理者として動く)。
+param([Parameter(Mandatory = $true)][string]$Src, [Parameter(Mandatory = $true)][string]$Log)
+$ErrorActionPreference = 'Stop'
+try {
+  $root = Join-Path $env:ProgramData 'EyeContact'
+  $base = Join-Path $root 'TobiiDisplay'
+  foreach ($d in $root, $base) {
+    if ((Test-Path -LiteralPath $d) -and ((Get-Item -LiteralPath $d -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "$d がリンクになっています" }
+  }
+  foreach ($d in $root, $base, (Join-Path $base 'request'), (Join-Path $base 'status'), (Join-Path $base 'backup')) {
+    New-Item -ItemType Directory -Force -Path $d | Out-Null
+  }
+  Copy-Item -LiteralPath $Src -Destination (Join-Path $base 'switch.ps1') -Force
+
+  # 持ち主を管理者にし、SYSTEM と管理者だけが書ける・ログオンした利用者は読むだけにする。
+  & icacls.exe $root /setowner '*S-1-5-32-544' /T /C /Q | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "持ち主を変えられませんでした (icacls $LASTEXITCODE)" }
+  & icacls.exe $root /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-11:(OI)(CI)RX' /T /C /Q | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "権限を設定できませんでした (icacls $LASTEXITCODE)" }
+  # request だけは、利用者が中にファイルを置ける(request のフォルダそのものは消せない)。
+  & icacls.exe (Join-Path $base 'request') /grant '*S-1-5-11:(OI)(CI)(IO)M' '*S-1-5-11:(WD,AD)' /C /Q | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "request の権限を設定できませんでした (icacls $LASTEXITCODE)" }
+
+  $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $base 'switch.ps1') + '"')
+  $principal = New-ScheduledTaskPrincipal -UserId 'NT AUTHORITY\SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+  $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 2) -MultipleInstances IgnoreNew
+  Register-ScheduledTask -TaskPath '\EyeContact\' -TaskName 'TobiiDisplaySwitch' -Action $action -Principal $principal -Settings $settings -Force | Out-Null
+
+  # ログオンした利用者がタスクを起こせるようにする(読む・実行するだけ。変えることはできない)。
+  $sch = New-Object -ComObject Schedule.Service
+  $sch.Connect()
+  $task = $sch.GetFolder('\EyeContact').GetTask('TobiiDisplaySwitch')
+  $task.SetSecurityDescriptor('D:(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;AU)', 0)
+
+  Set-Content -LiteralPath $Log -Value 'ok' -Encoding UTF8
+  exit 0
+} catch {
+  try { Set-Content -LiteralPath $Log -Value ('error: ' + $_.Exception.Message) -Encoding UTF8 } catch { }
+  exit 1
+}
+""";
+
     }
 }

@@ -14,7 +14,8 @@ namespace EyeContact
 {
     /// <summary>
     /// アプリで選んだ Eye Tracker 5 のモニタに、Tobii 側の画面設定も合わせる(Tobii Experience を開かずに)。
-    /// Tobii の大元の設定(ProgramData)を書き換えるので、Windows の管理者の確認が 1 回出る。
+    /// Tobii の大元の設定(ProgramData)の書き換えは、初回だけ管理者の許可をもらって登録した Windows のタスクに任せる
+    /// (2 回目からは UAC が出ない。仕組みは <see cref="TobiiDisplayConfig.ServiceScript"/> の説明を参照)。
     /// ファイルの組み立ては <see cref="TobiiDisplayConfig"/>(テスト済み)、ここは Windows とのやりとりだけ。
     /// </summary>
     public static class TobiiDisplaySync
@@ -24,6 +25,9 @@ namespace EyeContact
 
         private static string InteractionDir =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Tobii", "Tobii Interaction");
+
+        private static string SwitchBase =>
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), TobiiDisplayConfig.SwitchBaseRelative);
 
         private static string WorkRoot =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EyeContact", "tobii_display");
@@ -50,7 +54,6 @@ namespace EyeContact
             if (MessageBox.Show(owner,
                     "Tobii の画面設定(Eye Tracker 5 が追跡する画面)が、選んだモニタと違います。\n" +
                     "Tobii の設定もこのモニタに合わせます。\n\n" +
-                    "・Windows の「このアプリがデバイスに変更を加えることを許可しますか?」が出るので「はい」を押してください。\n" +
                     "・数秒間 Eye Tracker 5 が止まります(Tobii Experience の画面も閉じます)。\n" +
                     "・元の設定は控えに残します。",
                     "Tobii の画面設定を合わせる", MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK)
@@ -58,7 +61,7 @@ namespace EyeContact
 
             try
             {
-                return await ApplyAsync(plan);
+                return await ApplyAsync(owner, plan);
             }
             catch (Exception ex)
             {
@@ -108,44 +111,28 @@ namespace EyeContact
                 TobiiDisplayConfig.UpdateTrackingSpaces(spaces, trackerUrl, instanceId, w.Value, h.Value));
         }
 
-        private static async Task<string> ApplyAsync(Plan plan)
+        private static async Task<string> ApplyAsync(Window owner, Plan plan)
         {
-            string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-            string work = Path.Combine(WorkRoot, stamp);
-            string staged = Path.Combine(work, "new");
-            string backup = Path.Combine(work, "backup");
-            string log = Path.Combine(work, "result.txt");
-            Directory.CreateDirectory(staged);
-            File.WriteAllBytes(Path.Combine(staged, "displayinfo.setpm"), plan.DisplayInfo);
-            File.WriteAllBytes(Path.Combine(staged, "screenplane.setpm"), plan.ScreenPlane);
-            File.WriteAllText(Path.Combine(staged, "engine.trackingSpaces.txt"), plan.TrackingSpaces, new UTF8Encoding(false));
-            string script = Path.Combine(work, "switch.ps1");
-            // Windows PowerShell 5.1 が日本語を読み違えないよう、BOM 付きで書く。
-            File.WriteAllText(script, TobiiDisplayConfig.BuildSwitchScript(plan.RuntimeDir, InteractionDir, staged, backup, log), new UTF8Encoding(true));
-
-            Process? p;
-            try
+            // 切り替えのタスクがまだ無い(または古い)なら、初回だけ管理者の許可をもらって用意する。
+            if (!SwitchTaskReady())
             {
-                p = Process.Start(new ProcessStartInfo
-                {
-                    FileName = "powershell.exe",
-                    Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{script}\"",
-                    UseShellExecute = true,
-                    Verb = "runas",
-                    WindowStyle = ProcessWindowStyle.Hidden,
-                });
+                string? setup = await SetupSwitchTaskAsync(owner);
+                if (setup != null) return setup;
             }
-            catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
-            {
-                return "管理者の確認で「いいえ」が選ばれたので、Tobii の画面設定は変えていません。";
-            }
-            if (p == null) return "Tobii の画面設定を変える処理を始められませんでした。";
-            await p.WaitForExitAsync();
 
-            string result = File.Exists(log) ? File.ReadAllText(log).Trim() : "";
-            if (p.ExitCode != 0 || result != "ok")
-                return "Tobii の画面設定を変えられませんでした(元に戻しました)。" + (result.Length > 0 ? "\n" + result : "") +
-                       $"\n控え: {backup}";
+            string? err = await RunSwitchTaskAsync(plan);
+            if (err != null && err == RunFailed)
+            {
+                // タスクが消されていた等。もう一度だけ用意し直して試す。
+                string? setup = await SetupSwitchTaskAsync(owner);
+                if (setup != null) return setup;
+                err = await RunSwitchTaskAsync(plan);
+            }
+            if (err != null) return err == RunFailed ? "Tobii の画面設定を切り替えるタスクを起動できませんでした。" : err;
+
+            // Tobii が起動時に上書きする控えだが、念のため同じ値にしておく(利用者のフォルダなので権限は要らない)。
+            try { File.WriteAllText(Path.Combine(InteractionDir, "engine.trackingSpaces.txt"), plan.TrackingSpaces, new UTF8Encoding(false)); }
+            catch (Exception) { }
 
             // 書き換わったかを確かめる。
             string? now = TobiiDisplayConfig.ReadDisplayInfoId(File.ReadAllBytes(Path.Combine(plan.RuntimeDir, "displayinfo.setpm")));
@@ -157,6 +144,108 @@ namespace EyeContact
             await Task.Run(() => Et5GazeStream.Shared.Reconnect());
             return "Tobii の画面設定もこのモニタに合わせました。視線の位置は「視線を確かめる」で確かめてください" +
                    "(取り付けの傾きは前の画面の値を使っています。ずれは較正で直ります)。";
+        }
+
+
+        private const string RunFailed = "\u0000run-failed";
+
+        /// <summary>切り替えのスクリプトが今の版で置いてあるか。</summary>
+        private static bool SwitchTaskReady()
+        {
+            try
+            {
+                string path = Path.Combine(SwitchBase, "switch.ps1");
+                return File.Exists(path) && Directory.Exists(Path.Combine(SwitchBase, "request")) &&
+                       TobiiDisplayConfig.NormalizeScript(File.ReadAllText(path)) == TobiiDisplayConfig.NormalizeScript(TobiiDisplayConfig.ServiceScript);
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>初回の準備(管理者として 1 回)。できたら null、できなければ理由。</summary>
+        private static async Task<string?> SetupSwitchTaskAsync(Window owner)
+        {
+            if (MessageBox.Show(owner,
+                    "Tobii の画面設定を EyeContact から切り替えるための準備をします(この PC で最初の 1 回だけ)。\n\n" +
+                    "・Windows の「このアプリがデバイスに変更を加えることを許可しますか?」が出るので「はい」を押してください。\n" +
+                    "  管理者の権限が要ります。権限が無い場合は、PC の管理者に「はい」を押してもらってください。\n" +
+                    "・Tobii の画面設定を差し替えるだけの Windows のタスク(EyeContact\\TobiiDisplaySwitch)を登録します。\n" +
+                    "・次からは、モニタを切り替えるときに管理者の確認は出ません。",
+                    "Tobii の画面切り替えの準備", MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK)
+                return "Tobii の画面設定は変えませんでした(準備を取りやめました)。";
+
+            string work = Path.Combine(WorkRoot, "setup_" + DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+            Directory.CreateDirectory(work);
+            string src = Path.Combine(work, "switch.ps1");
+            string install = Path.Combine(work, "install.ps1");
+            string log = Path.Combine(work, "result.txt");
+            // Windows PowerShell 5.1 が日本語を読み違えないよう、BOM 付き・CRLF で書く。
+            File.WriteAllText(src, TobiiDisplayConfig.NormalizeScript(TobiiDisplayConfig.ServiceScript).Replace("\n", "\r\n") + "\r\n", new UTF8Encoding(true));
+            File.WriteAllText(install, TobiiDisplayConfig.NormalizeScript(TobiiDisplayConfig.InstallScript).Replace("\n", "\r\n") + "\r\n", new UTF8Encoding(true));
+
+            Process? p;
+            try
+            {
+                p = Process.Start(new ProcessStartInfo
+                {
+                    FileName = "powershell.exe",
+                    Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{install}\" -Src \"{src}\" -Log \"{log}\"",
+                    UseShellExecute = true,
+                    Verb = "runas",
+                    WindowStyle = ProcessWindowStyle.Hidden,
+                });
+            }
+            catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
+            {
+                return "管理者の確認で「いいえ」が選ばれたので、Tobii の画面設定は変えていません。";
+            }
+            if (p == null) return "Tobii の画面切り替えの準備を始められませんでした。";
+            await p.WaitForExitAsync();
+            string result = File.Exists(log) ? File.ReadAllText(log).Trim() : "";
+            if (p.ExitCode != 0 || result != "ok")
+                return "Tobii の画面切り替えの準備ができませんでした。" + (result.Length > 0 ? "\n" + result : "");
+            return SwitchTaskReady() ? null : "Tobii の画面切り替えの準備を確かめられませんでした。";
+        }
+
+        /// <summary>依頼を置いてタスクを起こし、結果を待つ。うまくいけば null、起こせなければ <see cref="RunFailed"/>、それ以外は理由。</summary>
+        private static async Task<string?> RunSwitchTaskAsync(Plan plan)
+        {
+            string req = Path.Combine(SwitchBase, "request");
+            string status = Path.Combine(SwitchBase, "status", "result.txt");
+            string id = Guid.NewGuid().ToString("N");
+            try
+            {
+                File.WriteAllText(Path.Combine(req, "serial.txt"), Path.GetFileName(plan.RuntimeDir), Encoding.ASCII);
+                File.WriteAllBytes(Path.Combine(req, "displayinfo.setpm"), plan.DisplayInfo);
+                File.WriteAllBytes(Path.Combine(req, "screenplane.setpm"), plan.ScreenPlane);
+                File.WriteAllText(Path.Combine(req, "id.txt"), id, Encoding.ASCII);
+            }
+            catch (Exception) { return RunFailed; }
+
+            var run = Process.Start(new ProcessStartInfo
+            {
+                FileName = "schtasks.exe",
+                Arguments = $"/Run /TN \"{TobiiDisplayConfig.SwitchTaskPath}{TobiiDisplayConfig.SwitchTaskName}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            });
+            if (run == null) return RunFailed;
+            await run.WaitForExitAsync();
+            if (run.ExitCode != 0) return RunFailed;
+
+            // サービスの停止・起動を含むので数秒〜十数秒かかる。
+            var until = DateTime.UtcNow.AddSeconds(90);
+            while (DateTime.UtcNow < until)
+            {
+                await Task.Delay(300);
+                string text;
+                try { text = File.Exists(status) ? File.ReadAllText(status).Trim() : ""; }
+                catch (IOException) { continue; }
+                if (!text.StartsWith(id, StringComparison.Ordinal)) continue;
+                string rest = text.Substring(id.Length).Trim();
+                if (rest == "ok") return null;
+                return "Tobii の画面設定を変えられませんでした(元に戻しました)。\n" + rest;
+            }
+            return "Tobii の画面設定の切り替えが終わりませんでした。Tobii Experience で画面を確かめてください。";
         }
 
         /// <summary>
