@@ -327,7 +327,22 @@ try {
   foreach ($d in $root, $base, (Join-Path $base 'request'), (Join-Path $base 'status'), (Join-Path $base 'backup')) {
     New-Item -ItemType Directory -Force -Path $d | Out-Null
   }
-  Copy-Item -LiteralPath $Src -Destination (Join-Path $base 'switch.ps1') -Force
+  # 前の版の switch.ps1 は、権限や使用中で上書きできないことがある(「アクセスが拒否されました」)。
+  # 毎回新しい名前で置き、その名前を current.txt に書く(タスクもその名前を指す)。古いものは消せれば消す。
+  $name = 'switch_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.ps1'
+  $dest = Join-Path $base $name
+  Copy-Item -LiteralPath $Src -Destination $dest -Force
+  Set-Content -LiteralPath (Join-Path $base 'current.txt') -Value $name -Encoding ASCII -Force
+  Get-ChildItem -LiteralPath $base -Filter 'switch*.ps1' -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -ne $name } |
+    ForEach-Object {
+      try {
+        & takeown.exe /F $_.FullName /A | Out-Null
+        & icacls.exe $_.FullName /reset /Q | Out-Null
+        $_.Attributes = 'Normal'
+        Remove-Item -LiteralPath $_.FullName -Force -ErrorAction Stop
+      } catch { }
+    }
 
   # 持ち主を管理者にし、SYSTEM と管理者だけが書ける・ログオンした利用者は読むだけにする。
   & icacls.exe $root /setowner '*S-1-5-32-544' /T /C /Q | Out-Null
@@ -338,7 +353,7 @@ try {
   & icacls.exe (Join-Path $base 'request') /grant '*S-1-5-11:(OI)(CI)(IO)M' '*S-1-5-11:(WD,AD)' /C /Q | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "request の権限を設定できませんでした (icacls $LASTEXITCODE)" }
 
-  $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $base 'switch.ps1') + '"')
+  $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $dest + '"')
   $principal = New-ScheduledTaskPrincipal -UserId 'NT AUTHORITY\SYSTEM' -LogonType ServiceAccount -RunLevel Highest
   $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 2) -MultipleInstances IgnoreNew
   Register-ScheduledTask -TaskPath '\EyeContact\' -TaskName 'TobiiDisplaySwitch' -Action $action -Principal $principal -Settings $settings -Force | Out-Null

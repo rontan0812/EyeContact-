@@ -154,7 +154,11 @@ namespace EyeContact
         {
             try
             {
-                string path = Path.Combine(SwitchBase, "switch.ps1");
+                // 今のスクリプトの名前は current.txt にある(管理者だけが書ける)。前の版との互換で、無ければ switch.ps1。
+                string pointer = Path.Combine(SwitchBase, "current.txt");
+                string name = File.Exists(pointer) ? File.ReadAllText(pointer).Trim() : "switch.ps1";
+                if (name.Length == 0 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return false;
+                string path = Path.Combine(SwitchBase, name);
                 return File.Exists(path) && Directory.Exists(Path.Combine(SwitchBase, "request")) &&
                        TobiiDisplayConfig.NormalizeScript(File.ReadAllText(path)) == TobiiDisplayConfig.NormalizeScript(TobiiDisplayConfig.ServiceScript);
             }
