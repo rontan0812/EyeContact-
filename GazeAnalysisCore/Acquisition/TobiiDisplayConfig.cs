@@ -318,6 +318,16 @@ try {
 # EyeContact: Tobii の画面設定を切り替えるタスクを登録する(初回だけ、管理者として動く)。
 param([Parameter(Mandatory = $true)][string]$Src, [Parameter(Mandatory = $true)][string]$Log)
 $ErrorActionPreference = 'Stop'
+# 前の版の準備で、置いたファイルが管理者でも書き換えられない権限になっていることがある
+# (フォルダ向けの継承の指定をファイルにも付けていたため)。書く前に、持ち主を管理者にして権限を元に戻す。
+function Unlock-Path([string]$p) {
+  if (Test-Path -LiteralPath $p) {
+    & takeown.exe /F $p /A | Out-Null
+    & icacls.exe $p /reset /C /Q | Out-Null
+    & icacls.exe $p /grant '*S-1-5-32-544:F' /C /Q | Out-Null
+    try { (Get-Item -LiteralPath $p -Force).Attributes = 'Normal' } catch { }
+  }
+}
 try {
   $root = Join-Path $env:ProgramData 'EyeContact'
   $base = Join-Path $root 'TobiiDisplay'
@@ -332,7 +342,9 @@ try {
   $name = 'switch_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.ps1'
   $dest = Join-Path $base $name
   Copy-Item -LiteralPath $Src -Destination $dest -Force
-  Set-Content -LiteralPath (Join-Path $base 'current.txt') -Value $name -Encoding ASCII -Force
+  $pointer = Join-Path $base 'current.txt'
+  Unlock-Path $pointer
+  Set-Content -LiteralPath $pointer -Value $name -Encoding ASCII -Force
   Get-ChildItem -LiteralPath $base -Filter 'switch*.ps1' -File -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -ne $name } |
     ForEach-Object {
@@ -345,10 +357,14 @@ try {
     }
 
   # 持ち主を管理者にし、SYSTEM と管理者だけが書ける・ログオンした利用者は読むだけにする。
-  & icacls.exe $root /setowner '*S-1-5-32-544' /T /C /Q | Out-Null
-  if ($LASTEXITCODE -ne 0) { throw "持ち主を変えられませんでした (icacls $LASTEXITCODE)" }
-  & icacls.exe $root /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-11:(OI)(CI)RX' /T /C /Q | Out-Null
+  # (書き換えられない権限になっていても取り戻せるよう、takeown で持ち主を管理者にする)
+  # (/D Y の答えが Windows の言語で違うことがあるので、失敗しても続け、権限の設定の結果で判断する)
+  & takeown.exe /F $root /A /R /D Y | Out-Null
+  # 権限はいちばん上のフォルダにだけ付け、中のフォルダ・ファイルはそれを受け継がせる(/reset)。
+  & icacls.exe $root /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-11:(OI)(CI)RX' /C /Q | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "権限を設定できませんでした (icacls $LASTEXITCODE)" }
+  & icacls.exe (Join-Path $root '*') /reset /T /C /Q | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "中の権限を戻せませんでした (icacls $LASTEXITCODE)" }
   # request だけは、利用者が中にファイルを置ける(request のフォルダそのものは消せない)。
   & icacls.exe (Join-Path $base 'request') /grant '*S-1-5-11:(OI)(CI)(IO)M' '*S-1-5-11:(WD,AD)' /C /Q | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "request の権限を設定できませんでした (icacls $LASTEXITCODE)" }
