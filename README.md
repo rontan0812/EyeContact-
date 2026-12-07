@@ -80,3 +80,10 @@ Windows で `dotnet build EyeContact.slnx`、テストは `dotnet test GazeAnaly
 | Excel | ClosedXML | MIT |
 | Sota の起動 | SSH.NET | MIT |
 | カメラ・顔検出 | OpenCvSharp4 | Apache 2.0 |
+
+## .exe にまとめる(そのまま動かせる形)
+
+Visual Studio で「ビルド → EyeContact の発行」→「発行」を押すと、リポジトリ直下の `publish\EyeContact\` に
+`EyeContact.exe` と必要なファイル一式ができる(.NET を入れていない Windows でも動く。設定は `EyeContact/Properties/PublishProfiles/FolderProfile.pubxml`)。
+`eyeTrackBin\` に `eyeTrack.exe` と `tobii_stream_engine.dll` を置いてあれば、それも一緒に入る。
+ほかの PC で使うときは `publish\EyeContact\` のフォルダごと写し、`EyeContact.exe` を開く。`publish\` は git に入れない。
