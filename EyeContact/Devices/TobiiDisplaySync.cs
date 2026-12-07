@@ -128,7 +128,9 @@ namespace EyeContact
                 if (setup != null) return setup;
                 err = await RunSwitchTaskAsync(plan);
             }
-            if (err != null) return err == RunFailed ? "Tobii の画面設定を切り替えるタスクを起動できませんでした。" : err;
+            string note = _setupNote ?? "";
+            _setupNote = null;
+            if (err != null) return (err == RunFailed ? "Tobii の画面設定を切り替えるタスクを起動できませんでした。" : err) + note;
 
             // Tobii が起動時に上書きする控えだが、念のため同じ値にしておく(利用者のフォルダなので権限は要らない)。
             try { File.WriteAllText(Path.Combine(InteractionDir, "engine.trackingSpaces.txt"), plan.TrackingSpaces, new UTF8Encoding(false)); }
@@ -137,7 +139,7 @@ namespace EyeContact
             // 書き換わったかを確かめる。
             string? now = TobiiDisplayConfig.ReadDisplayInfoId(File.ReadAllBytes(Path.Combine(plan.RuntimeDir, "displayinfo.setpm")));
             if (!string.Equals(now, plan.InstanceId, StringComparison.OrdinalIgnoreCase))
-                return "Tobii の画面設定を書き込みましたが、反映を確かめられませんでした。Tobii Experience で画面を確かめてください。";
+                return "Tobii の画面設定を書き込みましたが、反映を確かめられませんでした。Tobii Experience で画面を確かめてください。" + note;
             // 視線の受け取りをつなぎ直す(つながりを作るときに画面の情報を読むので、そのままだと前の画面のまま)。
             // 出ている「視線を確かめる」も、前の画面のつもりで出しているので閉じる。
             CalibrationService.Shared.CloseGazeCheck();
@@ -149,20 +151,29 @@ namespace EyeContact
 
         private const string RunFailed = "\u0000run-failed";
 
+        /// <summary>準備のあとに置いた物を確かめられなかったときの理由(結果の文の後ろに付ける)。</summary>
+        private static string? _setupNote;
+
         /// <summary>切り替えのスクリプトが今の版で置いてあるか。</summary>
-        private static bool SwitchTaskReady()
+        private static bool SwitchTaskReady() => SwitchTaskProblem() == null;
+
+        /// <summary>切り替えのスクリプトが今の版で置いてあるか。置いてあれば null、無ければどこが違うか。</summary>
+        private static string? SwitchTaskProblem()
         {
             try
             {
                 // 今のスクリプトの名前は current.txt にある(管理者だけが書ける)。前の版との互換で、無ければ switch.ps1。
                 string pointer = Path.Combine(SwitchBase, "current.txt");
-                string name = File.Exists(pointer) ? File.ReadAllText(pointer).Trim() : "switch.ps1";
-                if (name.Length == 0 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return false;
+                string name = File.Exists(pointer) ? File.ReadAllText(pointer).Trim().TrimStart('\uFEFF') : "switch.ps1";
+                if (name.Length == 0 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return "current.txt の名前が読めない";
                 string path = Path.Combine(SwitchBase, name);
-                return File.Exists(path) && Directory.Exists(Path.Combine(SwitchBase, "request")) &&
-                       TobiiDisplayConfig.NormalizeScript(File.ReadAllText(path)) == TobiiDisplayConfig.NormalizeScript(TobiiDisplayConfig.ServiceScript);
+                if (!File.Exists(path)) return name + " が無い";
+                if (!Directory.Exists(Path.Combine(SwitchBase, "request"))) return "request が無い";
+                if (TobiiDisplayConfig.NormalizeScript(File.ReadAllText(path)) != TobiiDisplayConfig.NormalizeScript(TobiiDisplayConfig.ServiceScript))
+                    return name + " の中身が今の版と違う";
+                return null;
             }
-            catch (Exception) { return false; }
+            catch (Exception ex) { return ex.GetType().Name + ": " + ex.Message; }
         }
 
         /// <summary>初回の準備(管理者として 1 回)。できたら null、できなければ理由。</summary>
@@ -207,7 +218,15 @@ namespace EyeContact
             string result = File.Exists(log) ? File.ReadAllText(log).Trim() : "";
             if (p.ExitCode != 0 || result != "ok")
                 return "Tobii の画面切り替えの準備ができませんでした。" + (result.Length > 0 ? "\n" + result : "");
-            return SwitchTaskReady() ? null : "Tobii の画面切り替えの準備を確かめられませんでした。";
+            // 準備は「ok」で終わっている。置いた物を読んで確かめられなくても(権限の付き方など)、タスクは登録済みなので先へ進む。
+            // 確かめられなかった理由は記録に残す(次に同じ画面を切り替えるときにも準備がやり直される)。
+            string? problem = SwitchTaskProblem();
+            if (problem != null)
+            {
+                try { File.WriteAllText(Path.Combine(work, "verify.txt"), problem); } catch (Exception) { }
+                _setupNote = "(準備の確かめ: " + problem + ")";
+            }
+            return null;
         }
 
         /// <summary>依頼を置いてタスクを起こし、結果を待つ。うまくいけば null、起こせなければ <see cref="RunFailed"/>、それ以外は理由。</summary>
