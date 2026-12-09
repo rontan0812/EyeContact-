@@ -23,6 +23,10 @@ jobs:
         run: |
           $log = dotnet build EyeContact/EyeContact.csproj -c Debug -clp:NoSummary 2>&1
           $code = $LASTEXITCODE
+          # Eye Tracker 5 の初期設定プログラム(EyeContactSetup)も同じく確かめる。
+          $log2 = dotnet build EyeContactSetup/EyeContactSetup.csproj -c Debug -clp:NoSummary 2>&1
+          if ($LASTEXITCODE -ne 0) { $code = $LASTEXITCODE }
+          $log = @($log) + @($log2)
           $log | Write-Output
           $errs = @($log | Where-Object { $_ -match ": error |error MSB|error NU|error NETSDK|error XLS|error MC" } | ForEach-Object { ($_ -replace '\s*\[[^\]]*\.csproj[^\]]*\]\s*$', '') } | Select-Object -Unique)
           $i = 0
@@ -64,6 +68,9 @@ jobs:
         run: |
           dotnet publish EyeContact/EyeContact.csproj -c Release -r win-x64 --self-contained true -o publish/EyeContact
           if ($LASTEXITCODE -ne 0) { Write-Output "::error title=package::dotnet publish に失敗"; exit 1 }
+          # 初期設定プログラムも同じフォルダに入れる(TobiiSetupData\platform_runtime_database.db は入らない。README 参照)。
+          dotnet publish EyeContactSetup/EyeContactSetup.csproj -c Release -r win-x64 --self-contained true -o publish/EyeContact
+          if ($LASTEXITCODE -ne 0) { Write-Output "::error title=package::EyeContactSetup の dotnet publish に失敗"; exit 1 }
           $size = "{0:N0} MB" -f ((Get-ChildItem publish -Recurse | Measure-Object Length -Sum).Sum / 1MB)
           Write-Output "::notice title=package::$size"
 

@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Tobii Experience に同意しないまま Eye Tracker 5 を使えるようにする設定プログラム(管理者として動く)。
+    EyeContact.exe と同じフォルダに EyeContactSetup.exe としてまとめる(CI の Package を参照)。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>EyeContactSetup</RootNamespace>
+    <AssemblyName>EyeContactSetup</AssemblyName>
+    <!-- ProgramData の Tobii の設定の書き換えと Tobii Service の再起動に管理者の権限が要る。 -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GazeAnalysisCore\GazeAnalysisCore.csproj" />
+  </ItemGroup>
+
+  <!--
+    同意して画面設定を済ませた PC の platform_runtime_database.db。Tobii のランタイムが作ったもの(暗号化されている)なので、
+    公開リポジトリには入れない(.gitignore)。リポジトリ直下の TobiiSetupData\ に置くと、ビルドのときに exe の横の
+    TobiiSetupData\ へ写す(README 参照)。
+  -->
+  <ItemGroup Condition="Exists('..\TobiiSetupData\platform_runtime_database.db')">
+    <None Include="..\TobiiSetupData\platform_runtime_database.db" Link="TobiiSetupData\platform_runtime_database.db">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>
