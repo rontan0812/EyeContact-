@@ -30,6 +30,28 @@
 旧システムの `eyeTrackBin\` にある 2 つを、このリポジトリ直下の `eyeTrackBin\` に写してからビルドすると、exe と同じフォルダに写される。
 配布した exe(Actions の成果物)で使うときは、2 つを `EyeContact.exe` と同じフォルダに置く。
 
+### 新しい PC の初期設定(EyeContactSetup.exe:Tobii Experience の同意なしで ET5 を使う)
+
+Tobii Experience(Store アプリ)の同意を押さずに Eye Tracker 5 を使えるようにする。新しい PC で 1 回だけ動かす(2026-12-09 に実機で確認)。
+
+1. ET5 を USB につなぎ、Windows Update がドライバーとランタイム(Tobii Service)を入れるのを待つ。Tobii Experience の同意画面が出ても**押さずに閉じる**。
+2. `EyeContactSetup.exe` を開く(管理者の確認が出る)。次を自動で行う:
+   - 本体の画面(無ければ主モニター)の ID と大きさを読み、`displayinfo.setpm` と `screenplane.setpm` を作る
+   - 同梱の `platform_runtime_database.db` を置く(元のファイルは `ProgramData\EyeContact\TobiiSetupBackup\<日時>\` に残す)
+   - Tobii Service を起動し直し、ランタイムのログに「Restoring screen plane from disk」が出たかを確かめる
+3. EyeContact を開いて視線が取れるか確かめる。画面はあとから EyeContact の中で切り替えられる。
+
+傾きは既定 20 度(ノート PC。Tobii の既定値)。まっすぐ立てた外付けモニターに合わせるときは `EyeContactSetup.exe --tilt 0`。
+
+**`platform_runtime_database.db` はこのリポジトリ(公開)に入れていない。** Tobii のランタイムが作った暗号化ファイルで、
+中身は読めない。「保存した画面設定を読み込む」という記録がここに入っているらしく、これが無いとランタイムは `.setpm` を読まずに
+既定の画面を使い、視線が出ない。同意して画面設定を済ませた PC の
+`C:\ProgramData\Tobii\Tobii Platform Runtime\IS5LEYETRACKER5\platform_runtime_database.db` を、
+リポジトリ直下の `TobiiSetupData\` に置いてビルドする(配布した exe では `EyeContactSetup.exe` の横の `TobiiSetupData\` に置く)。
+
+確かめていないこと: 別の ET5 本体で同じ `.db` が使えるか、Tobii のランタイムが更新されたあとも使えるか。
+使えないときは EyeContactSetup が「画面設定を読み込みませんでした」と出すので、同意した PC で `.db` を取り直して差し替える。
+
 ## データの保存
 
 保存はすべて患者 ID のフォルダの下に自動で行う。患者を特定できる名前は入れず、ID だけを使う。データは Git に入れない。

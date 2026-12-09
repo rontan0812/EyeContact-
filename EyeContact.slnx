@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="EyeContact/EyeContact.csproj" />
+  <Project Path="EyeContactSetup/EyeContactSetup.csproj" />
   <Project Path="GazeAnalysisCore/GazeAnalysisCore.csproj" />
   <Project Path="GazeTrainingCore/GazeTrainingCore.csproj" />
   <Project Path="GazeAnalysisCore.Tests/GazeAnalysisCore.Tests.csproj" />
