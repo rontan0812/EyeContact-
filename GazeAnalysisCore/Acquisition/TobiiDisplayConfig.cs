@@ -332,7 +332,16 @@ try {
   $name = 'switch_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.ps1'
   $dest = Join-Path $base $name
   Copy-Item -LiteralPath $Src -Destination $dest -Force
-  Set-Content -LiteralPath (Join-Path $base 'current.txt') -Value $name -Encoding ASCII -Force
+  # 前の版で権限が壊れた current.txt は、管理者でも書き換えられない(「アクセスが拒否されました」)。
+  # 持ち主を管理者にして権限を戻し、消してから作り直す。
+  $pointer = Join-Path $base 'current.txt'
+  if (Test-Path -LiteralPath $pointer) {
+    & takeown.exe /F $pointer /A | Out-Null
+    & icacls.exe $pointer /reset /Q | Out-Null
+    try { (Get-Item -LiteralPath $pointer -Force).Attributes = 'Normal' } catch { }
+    Remove-Item -LiteralPath $pointer -Force -ErrorAction SilentlyContinue
+  }
+  Set-Content -LiteralPath $pointer -Value $name -Encoding ASCII -Force
   Get-ChildItem -LiteralPath $base -Filter 'switch*.ps1' -File -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -ne $name } |
     ForEach-Object {
@@ -347,8 +356,13 @@ try {
   # 持ち主を管理者にし、SYSTEM と管理者だけが書ける・ログオンした利用者は読むだけにする。
   & icacls.exe $root /setowner '*S-1-5-32-544' /T /C /Q | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "持ち主を変えられませんでした (icacls $LASTEXITCODE)" }
-  & icacls.exe $root /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-11:(OI)(CI)RX' /T /C /Q | Out-Null
+  # 権限は一番上のフォルダにだけ付け、中のフォルダ・ファイルはそれを受け継がせる。
+  # (/T で中のファイルにまで (OI)(CI) を直接付けると、ファイルが誰にも読めない・書けない権限になることがあった。)
+  & icacls.exe $root /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-11:(OI)(CI)RX' /C /Q | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "権限を設定できませんでした (icacls $LASTEXITCODE)" }
+  Get-ChildItem -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object {
+    & icacls.exe $_.FullName /reset /C /Q | Out-Null
+  }
   # request だけは、利用者が中にファイルを置ける(request のフォルダそのものは消せない)。
   & icacls.exe (Join-Path $base 'request') /grant '*S-1-5-11:(OI)(CI)(IO)M' '*S-1-5-11:(WD,AD)' /C /Q | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "request の権限を設定できませんでした (icacls $LASTEXITCODE)" }
