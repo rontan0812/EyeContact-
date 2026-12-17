@@ -438,6 +438,11 @@ namespace EyeContact
             {
                 _patientScreen = new PatientScreen(monitor, Main);
                 _patientScreen.StopRequested += () => _ = StopAsync(manual: true);
+                var screen = _patientScreen;
+                screen.VideoFailed += why => MessageBox.Show(screen.IsVisible ? screen : Main,
+                    "動画を再生できませんでした。\n" + why +
+                    "\n\nmp4(H.264)の動画にすると再生できることが多いです。Esc で計測を止められます。",
+                    "動画", MessageBoxButton.OK, MessageBoxImage.Warning);
                 if (kind.UsesMedia)
                 {
                     string media = AppSettingsStore.Current.LastMediaPath!;
@@ -574,7 +579,7 @@ namespace EyeContact
             if (_countingDown) { _stopping = true; return; }
             if (_stopping || _runTimer == null) return;
             if (manual && _patientScreen != null && _patientScreen.IsActive &&
-                MessageBox.Show(Main, "途中で止めますか? ここまでのデータは保存します。", "計測を止める", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                MessageBox.Show(_patientScreen, "途中で止めますか? ここまでのデータは保存します。", "計測を止める", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
             _stopping = true;
             _runTimer.Stop();
