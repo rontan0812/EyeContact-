@@ -93,6 +93,20 @@ namespace EyeContact
         public void LoadVideo(string path)
         {
             _video.Source = new Uri(path);
+            // 別のモニタ(別の GPU につながったモニタ)に出すと、WPF の動画が最初の絵で止まることがある。
+            // 動画を出す窓だけ、GPU を使わずに描く(動画 1 本なら十分な速さで動く)。
+            if (new WindowInteropHelper(this).Handle != IntPtr.Zero) UseSoftwareRendering();
+            else SourceInitialized += (_, _) => UseSoftwareRendering();
+        }
+
+        private void UseSoftwareRendering()
+        {
+            try
+            {
+                if (PresentationSource.FromVisual(this) is HwndSource src && src.CompositionTarget is HwndTarget t)
+                    t.RenderMode = RenderMode.SoftwareOnly;
+            }
+            catch (Exception) { }
         }
 
         /// <summary>動画を再生できなかった(形式に対応していないなど)。理由の文を渡す。</summary>
@@ -102,7 +116,26 @@ namespace EyeContact
         {
             if (_video.Source == null) return;
             try { _video.Play(); }
-            catch (Exception ex) { VideoFailed?.Invoke(ex.Message); }
+            catch (Exception ex) { VideoFailed?.Invoke(ex.Message); return; }
+            _ = WatchPlaybackAsync();
+        }
+
+        /// <summary>再生が進んでいるか確かめる。進んでいなければ 1 回だけかけ直し、それでも進まなければ知らせる。</summary>
+        private async Task WatchPlaybackAsync()
+        {
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                TimeSpan before = _video.Position;
+                await Task.Delay(1500);
+                if (!IsVisible || _video.Source == null) return;
+                if (_video.Position > before + TimeSpan.FromMilliseconds(300)) return;   // 進んでいる
+                if (_video.NaturalDuration.HasTimeSpan && _video.Position >= _video.NaturalDuration.TimeSpan - TimeSpan.FromMilliseconds(500)) return;   // 終わった
+                if (attempt == 0)
+                {
+                    try { _video.Stop(); _video.Play(); } catch (Exception) { }
+                }
+            }
+            VideoFailed?.Invoke("再生が始まりませんでした(最初の絵で止まっています)。");
         }
 
         public void StopVideo() { try { _video.Pause(); } catch (Exception) { } }
