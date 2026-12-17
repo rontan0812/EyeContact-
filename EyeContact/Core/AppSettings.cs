@@ -38,7 +38,7 @@ namespace EyeContact
         /// <summary>前回選んだ計測の種類。</summary>
         public string? LastMeasureKind { get; set; }
 
-        /// <summary>「画面の画像・動画を見る計測」で前回選んだファイル。</summary>
+        /// <summary>「画像・動画を設定して測る」計測で前回選んだファイル。</summary>
         public string? LastMediaPath { get; set; }
 
         /// <summary>較正の方法("5" が既定。"glance" = 一瞬・"1"・"9"・"13")。</summary>

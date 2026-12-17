@@ -16,7 +16,7 @@ namespace EyeContact
 {
     /// <summary>
     /// 計測: 「種類を選ぶ → 較正 → 開始 → 自動で止まる → 保存」の一本道。画面にはその段階のボタンだけを出す。
-    /// ・種類: 検者を見る(黙って / 質問に答えながら) / 画面の画像・動画を見る / Sota を見る(画像・動画は前回のファイルを覚える)
+    /// ・種類: 検者を見る(黙って / 質問に答えながら) / 画像・動画を設定して測る / Sota を見る(画像・動画は前回のファイルを覚える)
     /// ・計測時間: 種類ごとに既定の秒数を持ち、画面で変えられる。決めた秒数で自動で止める
     /// ・較正: 既定は 5 点。ほかの方法は畳んでおく。終わったら「視線を確かめる」で合っているかを見られる
     /// ・開始: 黒い画面で「3・2・1」と数え、音を鳴らしてから始める。終わるときも音で知らせる
@@ -119,7 +119,7 @@ namespace EyeContact
                 string sub = k.Key switch
                 {
                     "face" => "検者が画面の後ろに座り、患者さんに検者を見てもらいます(黙って / 質問に答えながら)",
-                    "media" => "患者さんの画面に画像や動画を出して見てもらいます",
+                    "media" => "見せる画像や動画を選び、それを見ている間の視線を測ります",
                     _ => "Sota のカメラで、患者さんが Sota を見ているかを判定します",
                 };
                 var kind = k;
@@ -431,7 +431,9 @@ namespace EyeContact
 
             // 患者さんの画面(別のモニタがあるとき・画像や動画を出すとき)
             var monitor = PatientScreen.PatientMonitor(Main, out bool same);
-            bool usePatientScreen = !kind.UsesSota && (!same || kind.UsesMedia) && !(rehearsal && kind.UsesMedia && ReadyProblem() != null);
+            // 練習でも画像・動画は出す(患者 ID が決まっていなくても。ファイルが無いときだけ出さない)
+            bool mediaReady = AppSettingsStore.Current.LastMediaPath is string mp && File.Exists(mp);
+            bool usePatientScreen = !kind.UsesSota && (!same || kind.UsesMedia) && !(kind.UsesMedia && !mediaReady);
             if (usePatientScreen)
             {
                 _patientScreen = new PatientScreen(monitor, Main);
@@ -448,6 +450,7 @@ namespace EyeContact
                     }
                 }
                 _patientScreen.Show();
+                _patientScreen.Activate();
             }
 
             // 3・2・1(患者さんの画面があればそこ、無ければこの画面で)

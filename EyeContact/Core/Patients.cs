@@ -23,7 +23,7 @@ namespace EyeContact
     {
         /// <summary>検者(画面の後ろに座る)を見る。黙って見つめるか、質問に答えながらかは、開始の画面で選ぶ(1 つの種類にまとめた)。</summary>
         public static readonly MeasureKind Face = new("face", "検者を見る", "検者", 60, UsesEt5: true, UsesMedia: false, UsesSota: false);
-        public static readonly MeasureKind Media = new("media", "画面の画像・動画を見る", "画像動画", 30, UsesEt5: true, UsesMedia: true, UsesSota: false);
+        public static readonly MeasureKind Media = new("media", "画像・動画を設定して測る", "画像動画", 30, UsesEt5: true, UsesMedia: true, UsesSota: false);
         public static readonly MeasureKind Sota = new("sota", "Sota を見る", "Sota", 30, UsesEt5: false, UsesMedia: false, UsesSota: true);
 
         public static IReadOnlyList<MeasureKind> All { get; } = new[] { Face, Media, Sota };
