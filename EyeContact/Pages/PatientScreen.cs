@@ -33,6 +33,7 @@ namespace EyeContact
             Background = Brushes.Black;
             ShowInTaskbar = false;
             Cursor = Cursors.None;
+            Topmost = true;   // 較正などの手前に出る窓より前に出す(出し物が隠れないように)
             Title = "EyeContact(患者さんの画面)";
             _root.Children.Add(_image);
             _root.Children.Add(_video);
@@ -88,13 +89,21 @@ namespace EyeContact
         /// <summary>動画を用意する(最初の絵で止めておく)。<see cref="PlayVideo"/> で再生する。</summary>
         public void LoadVideo(string path)
         {
+            _video.ScrubbingEnabled = true;
             _video.Source = new Uri(path);
-            _video.Play();
-            _video.Pause();
-            _video.Position = TimeSpan.Zero;
+            // 窓が出る前に Play/Pause しても効かないことがあるので、出てから最初の絵で止める
+            if (_video.IsLoaded) ShowFirstFrame();
+            else _video.Loaded += (_, _) => { if (!_playRequested) ShowFirstFrame(); else _video.Play(); };
         }
 
-        public void PlayVideo() { try { _video.Play(); } catch (Exception) { } }
+        private bool _playRequested;
+
+        private void ShowFirstFrame()
+        {
+            try { _video.Play(); _video.Pause(); _video.Position = TimeSpan.Zero; } catch (Exception) { }
+        }
+
+        public void PlayVideo() { _playRequested = true; try { _video.Play(); } catch (Exception) { } }
 
         public void StopVideo() { try { _video.Pause(); } catch (Exception) { } }
 
