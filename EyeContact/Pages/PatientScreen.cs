@@ -37,6 +37,7 @@ namespace EyeContact
             Title = "EyeContact(患者さんの画面)";
             _root.Children.Add(_image);
             _root.Children.Add(_video);
+            _video.MediaFailed += (_, e) => VideoFailed?.Invoke(e.ErrorException?.Message ?? "理由が分かりません");
             Content = _root;
             if (monitor != null)
             {
@@ -86,24 +87,23 @@ namespace EyeContact
             }
         }
 
-        /// <summary>動画を用意する(最初の絵で止めておく)。<see cref="PlayVideo"/> で再生する。</summary>
+        /// <summary>動画を出す用意をする(Source を入れるだけ)。<see cref="PlayVideo"/> で再生する。
+        /// 3・2・1 の間は黒い幕で隠れるので、前もって最初の絵を出しておく必要はない
+        /// (前もって Play/Pause すると、再生が始まらないことがあった)。</summary>
         public void LoadVideo(string path)
         {
-            _video.ScrubbingEnabled = true;
             _video.Source = new Uri(path);
-            // 窓が出る前に Play/Pause しても効かないことがあるので、出てから最初の絵で止める
-            if (_video.IsLoaded) ShowFirstFrame();
-            else _video.Loaded += (_, _) => { if (!_playRequested) ShowFirstFrame(); else _video.Play(); };
         }
 
-        private bool _playRequested;
+        /// <summary>動画を再生できなかった(形式に対応していないなど)。理由の文を渡す。</summary>
+        public event Action<string>? VideoFailed;
 
-        private void ShowFirstFrame()
+        public void PlayVideo()
         {
-            try { _video.Play(); _video.Pause(); _video.Position = TimeSpan.Zero; } catch (Exception) { }
+            if (_video.Source == null) return;
+            try { _video.Play(); }
+            catch (Exception ex) { VideoFailed?.Invoke(ex.Message); }
         }
-
-        public void PlayVideo() { _playRequested = true; try { _video.Play(); } catch (Exception) { } }
 
         public void StopVideo() { try { _video.Pause(); } catch (Exception) { } }
 
