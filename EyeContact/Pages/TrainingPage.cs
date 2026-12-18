@@ -149,7 +149,7 @@ namespace EyeContact
             var parts = screen.EnterSplit();
             BuildSession(screen, parts);
 
-            // 患者の画面: Eye Tracker 5 のモニタ(この画面と違えば最大化)。1 枚のとき・同じモニタのときは右半分(確認用)。
+            // 患者の画面: Eye Tracker 5 のモニタ(この画面と違えば最大化)。1 枚のとき・同じモニタのときは、設定の間は右半分、3・2・1 から結果までは画面いっぱい。
             var target = PatientScreen.PatientMonitor(Main, out bool same);
             view.WindowStartupLocation = WindowStartupLocation.Manual;
             view.WindowState = WindowState.Normal;
@@ -157,7 +157,9 @@ namespace EyeContact
             view.WindowStyle = WindowStyle.None;
             view.ResizeMode = ResizeMode.NoResize;
             view.ShowActivated = false;
-            if (same || target == null)
+            _single = same || target == null;
+            _abortButton = parts.AbortButton;
+            if (_single)
             {
                 Rect wa = SystemParameters.WorkArea;
                 view.Width = wa.Width / 2;
@@ -176,6 +178,7 @@ namespace EyeContact
             }
             view.ContentRendered += (_, _) => Main.Activate();
             view.Closed += (_, _) => EndSession(screen);
+            if (_single) HookSingleMonitor(view, screen);
 
             _view = view;
             _practiced = false;
@@ -184,19 +187,84 @@ namespace EyeContact
             screen.CountdownChanged += _ =>
             {
                 RefreshLive();
-                if (!screen.IsCountingDown)
+                if (!screen.IsCountingDown && !_full)
                     Dispatcher.BeginInvoke(() => { if (Main.IsVisible) Main.Activate(); }, System.Windows.Threading.DispatcherPriority.Background);
             };
             // ゲームが始まると、枠のない患者の画面が前に出て、操作の画面の最初のクリック(「中断」など)が効かないことがあった。
             // 始まったら操作の画面を前に戻す。
             screen.PhaseChanged += phase =>
             {
-                if (phase == TrainingPhase.Task || phase == TrainingPhase.Result)
+                if ((phase == TrainingPhase.Task || phase == TrainingPhase.Result) && !_full)
                     Dispatcher.BeginInvoke(() => { if (Main.IsVisible) Main.Activate(); }, System.Windows.Threading.DispatcherPriority.Background);
             };
             OnPhase(screen.Phase);
             _liveTimer.Start();
             view.Show();
+        }
+
+        // ---- モニタが 1 枚のとき: 3・2・1 から結果までは、ゲームの画面だけを画面いっぱいに出す ----
+
+        /// <summary>モニタが 1 枚(患者の画面と操作の画面が同じモニタ)か。</summary>
+        private bool _single;
+        /// <summary>いま、ゲームの画面を画面いっぱいに出しているか。</summary>
+        private bool _full;
+        private Button? _abortButton;
+        private Rect _splitBounds;
+
+        private void HookSingleMonitor(Window view, TrainingScreen screen)
+        {
+            _full = false;
+            void Update()
+            {
+                if (_view != view) return;
+                bool want = screen.IsCountingDown || screen.Phase == TrainingPhase.Task || screen.Phase == TrainingPhase.Result;
+                // 結果は、Esc か押すまで画面いっぱいのまま(下の KeyDown / MouseLeftButtonUp で戻す)
+                if (want && !_full) SetFull(view, true);
+                else if (!want && _full) SetFull(view, false);
+            }
+            screen.PhaseChanged += _ => Dispatcher.BeginInvoke(Update);
+            screen.CountdownChanged += _ => Dispatcher.BeginInvoke(Update);
+            view.PreviewKeyDown += (_, e) =>
+            {
+                if (!_full || e.Key != System.Windows.Input.Key.Escape) return;
+                e.Handled = true;
+                if (screen.Phase == TrainingPhase.Result) SetFull(view, false);
+                else if (screen.Phase == TrainingPhase.Task && _abortButton != null)
+                    _abortButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            };
+            view.PreviewMouseLeftButtonUp += (_, _) =>
+            {
+                if (_full && screen.Phase == TrainingPhase.Result) SetFull(view, false);
+            };
+        }
+
+        private void SetFull(Window view, bool full)
+        {
+            _full = full;
+            if (full)
+            {
+                _splitBounds = new Rect(view.Left, view.Top, view.Width, view.Height);
+                view.Topmost = true;
+                view.WindowState = WindowState.Maximized;
+                view.Activate();
+                view.Focus();
+                _where!.Text = "ゲームの画面を画面いっぱいに出しています。Esc キーで中断します(結果のときは Esc か画面を押すと、この画面に戻ります)。";
+            }
+            else
+            {
+                view.Topmost = false;
+                view.WindowState = WindowState.Normal;
+                view.Left = _splitBounds.Left; view.Top = _splitBounds.Top;
+                view.Width = _splitBounds.Width; view.Height = _splitBounds.Height;
+                // 案内の文を段階に合わせて戻す(OnPhase は結果の保存もするので呼ばない)
+                if (_screen?.Phase == TrainingPhase.Result)
+                    _where!.Text = "終わりました。患者の画面に結果が出ています。「閉じる」でゲームの一覧に戻ります。";
+                else if (_screen?.Phase == TrainingPhase.Explain)
+                    _where!.Text = _practiced
+                        ? "✅ 練習が終わりました(結果は残っていません)。患者さんがルールを分かったら、下の「▶ 開始」で本番です。"
+                        : "設定を決めて、必要なら練習してから「▶ 開始」を押してください(3・2・1 のあと始まります)。";
+                if (Main.IsVisible) Main.Activate();
+            }
         }
 
         private void BuildSession(TrainingScreen screen, TrainingOperatorParts parts)
@@ -282,7 +350,9 @@ namespace EyeContact
             _resultHost.Visibility = phase == TrainingPhase.Result ? Visibility.Visible : Visibility.Collapsed;
             ApplyWrappers();
             Step = phase switch { TrainingPhase.Explain => 1, TrainingPhase.Task => 2, _ => 3 };
-            if (phase == TrainingPhase.Task && _screen.IsPractice)
+            if (_full)
+                _where!.Text = "ゲームの画面を画面いっぱいに出しています。Esc キーで中断します(結果のときは Esc か画面を押すと、この画面に戻ります)。";
+            else if (phase == TrainingPhase.Task && _screen.IsPractice)
                 _where!.Text = "練習中です(結果は残りません)。終わると設定の画面に戻ります。";
             else if (phase == TrainingPhase.Task)
                 _where!.Text = "ゲーム中です。下の値はリアルタイムで変わります。";
@@ -441,6 +511,7 @@ namespace EyeContact
             _liveTimer.Stop();
             screen.PhaseChanged -= OnPhase;
             CalibrationService.Shared.CloseGazeCheck();
+            _full = false;
             _view = null;
             _screen = null;
             _saved = false;
