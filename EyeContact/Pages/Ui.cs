@@ -121,6 +121,9 @@ namespace EyeContact
         /// <summary>上の帯に機器の状態(Eye Tracker 5・目・較正)を出すか。</summary>
         public virtual bool ShowDeviceStatus => false;
 
+        /// <summary>機器の状態に「較正: 済み / まだ」も出すか(較正を使わない画面では出さない)。</summary>
+        public virtual bool ShowCalibrationStatus => true;
+
         /// <summary>ホームへ戻ってよいか(計測中などは戻らない)。戻れないときは理由を返す。</summary>
         public virtual string? CannotLeaveReason => null;
 
