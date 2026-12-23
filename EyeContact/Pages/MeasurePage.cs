@@ -15,9 +15,10 @@ using Microsoft.Win32;
 namespace EyeContact
 {
     /// <summary>
-    /// 計測: 「種類を選ぶ → 較正 → 開始 → 自動で止まる → 保存」の一本道。画面にはその段階のボタンだけを出す。
+    /// 計測: 「種類を選ぶ → 準備(較正など) → 開始 → 自動で止まる → 保存」の一本道。画面にはその段階のボタンだけを出す。
     /// ・種類: 検者を見る(黙って / 質問に答えながら) / 画像・動画を設定して測る / Sota を見る(画像・動画は前回のファイルを覚える)
     /// ・計測時間: 種類ごとに既定の秒数を持ち、画面で変えられる。決めた秒数で自動で止める
+    /// ・準備: 画像・動画は較正、Sota はカメラ。検者を見る計測は較正せず、Eye Tracker 5 のモニタが決まっていればすぐ開始へ進む
     /// ・較正: 既定は 5 点。ほかの方法は畳んでおく。終わったら「視線を確かめる」で合っているかを見られる
     /// ・開始: 黒い画面で「3・2・1」と数え、音を鳴らしてから始める。終わるときも音で知らせる
     /// ・止まった後: 視線が取れなかった割合が 20% 以上、または続けて 2 秒以上取れなかった所があれば「測り直しのおすすめ」を出す。
@@ -63,10 +64,15 @@ namespace EyeContact
 
         public override string[] Steps => new[]
         {
-            "① 種類を選ぶ", _kind?.UsesSota == true ? "② Sota の準備" : "② 較正", "③ 開始", "④ 保存",
+            "① 種類を選ぶ", PrepareStep, "③ 開始", "④ 保存",
         };
 
+        private string PrepareStep =>
+            _kind == null ? "② 準備" : _kind.UsesSota ? "② Sota の準備" : _kind.UsesCalibration ? "② 較正" : "② 機器の確認";
+
         public override bool ShowDeviceStatus => _kind?.UsesSota != true;
+
+        public override bool ShowCalibrationStatus => _kind?.UsesCalibration != false;
 
         public override string? CannotLeaveReason =>
             _stage == Stage.Running || _countingDown ? "計測中です。「■ 止める」で止めてから戻ってください。" : null;
@@ -99,7 +105,11 @@ namespace EyeContact
             switch (stage)
             {
                 case Stage.Kind: BuildKind(root); break;
-                case Stage.Prepare: if (_kind!.UsesSota) BuildSotaPrepare(root); else BuildCalibrate(root); break;
+                case Stage.Prepare:
+                    if (_kind!.UsesSota) BuildSotaPrepare(root);
+                    else if (_kind.UsesCalibration) BuildCalibrate(root);
+                    else BuildDeviceCheck(root);
+                    break;
                 case Stage.Ready: BuildReady(root); break;
                 case Stage.Running: BuildRunning(root); break;
                 case Stage.Done: BuildDone(root); break;
@@ -135,8 +145,12 @@ namespace EyeContact
             AppSettingsStore.Save();
             Main.Navigate(this);   // 上の帯(機器の状態を出すか)を、この種類に合わせ直す
             if (kind.UsesMedia) BuildMediaChoice();
-            else Show(Stage.Prepare);
+            else Show(PrepareOrReady(kind));
         }
+
+        /// <summary>種類を選んだ後に出す段階。検者を見る計測は較正しないので、Eye Tracker 5 のモニタが決まっていれば開始の画面へ進む。</summary>
+        private static Stage PrepareOrReady(MeasureKind kind) =>
+            kind.UsesEt5 && !kind.UsesCalibration && Et5Monitor.Current() != null ? Stage.Ready : Stage.Prepare;
 
         /// <summary>画像・動画を見る計測: ファイルを選ぶ(前回のファイルを覚えている)。</summary>
         private void BuildMediaChoice()
@@ -180,7 +194,61 @@ namespace EyeContact
         private static bool IsVideo(string path) =>
             new[] { ".mp4", ".wmv", ".avi", ".mov", ".mkv" }.Contains(Path.GetExtension(path).ToLowerInvariant());
 
-        // ================= ② 較正 =================
+        // ================= ② 機器の確認(検者を見る計測。較正はしない) =================
+
+        private void BuildDeviceCheck(StackPanel root)
+        {
+            root.Children.Add(Ui.Heading("② 機器の確認"));
+            bool chosen = Et5Monitor.Current() != null;
+            var status = Ui.Text("", 19);
+            if (chosen)
+            {
+                root.Children.Add(Ui.Text("Eye Tracker 5 のモニタは決まっています。この計測では較正は要りません。"));
+                root.Children.Add(Ui.Primary("▶ 次へ", () => Show(Stage.Ready)));
+            }
+            else
+            {
+                root.Children.Add(Ui.Text(ChooseMonitorText));
+                root.Children.Add(Ui.Primary("🖥 Eye Tracker 5 のモニタを選ぶ", async () =>
+                {
+                    var (found, msg) = await Et5Monitor.ChooseByLabelAsync(Main);
+                    status.Text = msg;
+                    status.Foreground = found != null ? Ui.OkBrush : Ui.WarnBrush;
+                    if (found != null) Show(Stage.Prepare);
+                }));
+            }
+            root.Children.Add(status);
+            root.Children.Add(new Border { Height = 10 });
+            root.Children.Add(PrepareBackRow(chosen));
+        }
+
+        private const string ChooseMonitorText =
+            "まず、Eye Tracker 5 がどのモニタに付いているかを選びます。各モニタに番号の札が出るので、付いている方の「このモニタにする」を押してください。";
+
+        /// <summary>② の下に出す小さなボタン(種類を選び直す・モニタを選び直すなど)。</summary>
+        private UIElement PrepareBackRow(bool monitorChosen)
+        {
+            var back = new List<UIElement> { Ui.Sub("← 種類を選び直す", () => Show(Stage.Kind)) };
+            if (monitorChosen)
+                back.Add(Ui.Sub("🖥 Eye Tracker 5 のモニタを選び直す", async () =>
+                {
+                    var (_, msg) = await Et5Monitor.ChooseByLabelAsync(Main);
+                    MessageBox.Show(Main, msg, "Eye Tracker 5 のモニタ", MessageBoxButton.OK);
+                    Show(Stage.Prepare);
+                }));
+            // 札で選べないとき(どれに付いているか分からないなど)の別の手段: 視線で調べる
+            back.Add(Ui.Sub("👁 視線で調べる", async () =>
+            {
+                var (_, msg) = await Et5Monitor.FindAsync(Main);
+                MessageBox.Show(Main, msg, "Eye Tracker 5 のモニタ", MessageBoxButton.OK);
+                Show(Stage.Prepare);
+            }));
+            if (!monitorChosen)
+                back.Add(Ui.Sub("Eye Tracker 5 なしで進む(記録しない練習だけ)", () => Show(Stage.Ready)));
+            return Ui.Row(back.ToArray());
+        }
+
+        // ================= ② 較正(画像・動画の計測) =================
 
         private void BuildCalibrate(StackPanel root)
         {
@@ -197,7 +265,7 @@ namespace EyeContact
             var status = Ui.Text("", 19);
             if (et5 == null)
             {
-                root.Children.Add(Ui.Text("まず、Eye Tracker 5 がどのモニタに付いているかを選びます。各モニタに番号の札が出るので、付いている方の「このモニタにする」を押してください。"));
+                root.Children.Add(Ui.Text(ChooseMonitorText));
                 nextLabel = "🖥 Eye Tracker 5 のモニタを選ぶ";
                 next = async () =>
                 {
@@ -252,24 +320,7 @@ namespace EyeContact
                 modes,
                 Ui.Text("見続けるのがつらい人は「一瞬」、時間をかけられない人は「1 点」。", 16, Ui.DimBrush))));
 
-            var back = new List<UIElement> { Ui.Sub("← 種類を選び直す", () => Show(Stage.Kind)) };
-            if (et5 != null)
-                back.Add(Ui.Sub("🖥 Eye Tracker 5 のモニタを選び直す", async () =>
-                {
-                    var (_, msg) = await Et5Monitor.ChooseByLabelAsync(Main);
-                    MessageBox.Show(Main, msg, "Eye Tracker 5 のモニタ", MessageBoxButton.OK);
-                    Show(Stage.Prepare);
-                }));
-            // 札で選べないとき(どれに付いているか分からないなど)の別の手段: 視線で調べる
-            back.Add(Ui.Sub("👁 視線で調べる", async () =>
-            {
-                var (_, msg) = await Et5Monitor.FindAsync(Main);
-                MessageBox.Show(Main, msg, "Eye Tracker 5 のモニタ", MessageBoxButton.OK);
-                Show(Stage.Prepare);
-            }));
-            if (et5 == null)
-                back.Add(Ui.Sub("Eye Tracker 5 なしで進む(記録しない練習だけ)", () => Show(Stage.Ready)));
-            root.Children.Add(Ui.Row(back.ToArray()));
+            root.Children.Add(PrepareBackRow(et5 != null));
         }
 
         private async Task RunCalibration(TobiiEyetrackerAnalysis.Acquisition.ScreenMonitor monitor)
@@ -387,7 +438,7 @@ namespace EyeContact
             root.Children.Add(start);
             root.Children.Add(new Border { Height = 14 });
             root.Children.Add(Ui.Row(
-                Ui.Sub(kind.UsesSota ? "← Sota の準備に戻る" : "← 較正に戻る", () => Show(Stage.Prepare)),
+                Ui.Sub(kind.UsesSota ? "← Sota の準備に戻る" : kind.UsesCalibration ? "← 較正に戻る" : "← 機器の確認に戻る", () => Show(Stage.Prepare)),
                 Ui.Sub("🔁 記録しないで流れを確かめる(練習)", () => _ = StartAsync(rehearsal: true))));
         }
 
@@ -496,7 +547,8 @@ namespace EyeContact
 
             if (kind.UsesEt5)
             {
-                _calibrationNote = CalibrationService.Shared.BeginSession(Et5Monitor.Current());
+                // 検者を見る計測では較正を使わない(トレーニング用に取った較正があっても、補正に使わず、消しもしない)
+                _calibrationNote = kind.UsesCalibration ? CalibrationService.Shared.BeginSession(Et5Monitor.Current()) : "なし";
                 string? err = EyeTrackRecorder.Shared.Begin();
                 if (err != null)
                 {
@@ -753,7 +805,8 @@ namespace EyeContact
 
             var lines = new List<string> { $"保存先: {Path.GetDirectoryName(info.InfoPath)}" };
             if (kind.UsesEt5 && info.InvalidFraction is double inv)
-                lines.Add($"視線が取れなかった割合: {inv:P0}  /  続けて取れなかった最長: {info.LongestInvalidSec:0.0} 秒  /  較正: {info.Calibration}");
+                lines.Add($"視線が取れなかった割合: {inv:P0}  /  続けて取れなかった最長: {info.LongestInvalidSec:0.0} 秒" +
+                          (kind.UsesCalibration ? $"  /  較正: {info.Calibration}" : ""));
             if (kind.UsesSota && info.SotaLookingRatio is double look)
                 lines.Add($"Sota を見ていた割合: {look:P0}");
             if (info.Stopped) lines.Add($"途中で止めました({info.ActualSec:0} / {info.PlannedSec:0} 秒)。");
@@ -774,7 +827,7 @@ namespace EyeContact
                 root.Children.Add(Ui.Heading("④ 保存しました"));
             }
             // 次に押すボタンは 1 つだけ(緑): 測り直しをすすめるときは「測り直す」、そうでなければ「次の計測へ」
-            root.Children.Add(Ui.Primary(retake ? "🔁 測り直す" : "▶ 次の計測へ", () => Show(retake ? Stage.Prepare : Stage.Kind)));
+            root.Children.Add(Ui.Primary(retake ? "🔁 測り直す" : "▶ 次の計測へ", () => Show(retake ? PrepareOrReady(kind) : Stage.Kind)));
             root.Children.Add(new Border { Height = 14 });
             if (retake)
             {

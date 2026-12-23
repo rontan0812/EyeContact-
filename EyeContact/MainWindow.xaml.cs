@@ -160,6 +160,7 @@ namespace EyeContact
             int pps = s.State == Et5GazeState.Connected ? s.ValidPointsPerSecond : 0;
             EyeDot.Fill = pps >= 10 ? Green : pps > 0 ? Yellow : s.State == Et5GazeState.Connected ? RedDot : Brushes.Gray;
             EyeDotText.Text = pps >= 10 ? "目: 見つかっています" : pps > 0 ? "目: ときどき見失う" : "目: 見つかりません";
+            CalDot.Visibility = CalDotText.Visibility = _page?.ShowCalibrationStatus == false ? Visibility.Collapsed : Visibility.Visible;
             bool cal = CalibrationService.Shared.HasCalibration;
             CalDot.Fill = cal ? Green : Brushes.Gray;
             CalDotText.Text = cal ? "較正: 済み" : "較正: まだ";

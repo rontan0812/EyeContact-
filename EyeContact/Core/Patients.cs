@@ -14,6 +14,12 @@ namespace EyeContact
     {
         /// <summary>成績の Excel のシート名(見出しは後から変えない)。</summary>
         public string SheetName => "計測_" + FolderSuffix;
+
+        /// <summary>
+        /// 開始の前に較正するか。検者を見る計測は、視線の散らばり(見続けられているか)だけを使い、
+        /// 画面のどこを見たかは使わないため較正しない。画像・動画は画面のどこを見たかを使うので較正する。
+        /// </summary>
+        public bool UsesCalibration => UsesMedia;
     }
 
     /// <summary>
