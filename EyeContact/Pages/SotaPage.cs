@@ -19,7 +19,7 @@ namespace EyeContact
     /// <summary>
     /// Sota: 「つなぐ → カメラを見る → 課題か操作」の 1 画面(旧システムの別ウィンドウはやめ、ホームの「Sota」から入る)。
     /// ・接続: 「つなぐ」1 つで、Sota 側のプログラム(SotaServer)を SSH で起動してつなぐ(コマンドは打たない)
-    /// ・動きと話す: 手を上げる・話させるなどをボタンで。声は Windows の音声合成で PC が作って送る
+    /// ・動きと話す: 手を上げる・話させるなどをボタンで。声は VOICEVOX(または Windows の音声合成)で PC が作って送る
     /// ・カメラ: Sota の頭のカメラの映像を出し、録画できる(mp4 と、コマごとの時刻と「見ていたか」)
     /// ・Sota を見ているかの判定: 映像の顔の向きからその場で判定する
     /// ・課題「右・左を向く」: 結果は患者 ID ごとに自動で保存する
@@ -35,6 +35,12 @@ namespace EyeContact
         private readonly PasswordBox _password = new() { Width = 220, FontSize = 20 };
         private readonly ComboBox _voiceCombo = new() { Width = 320, FontSize = 17 };
         private readonly TextBox _rateBox = new() { Width = 90 };
+        private readonly ComboBox _engineCombo = new() { Width = 320, FontSize = 17, ItemsSource = new[] { "VOICEVOX", "Windows の声" } };
+        private readonly ComboBox _vvSpeakerCombo = new() { Width = 320, FontSize = 17 };
+        private readonly TextBox _vvSpeedBox = new() { Width = 90 };
+        private readonly TextBlock _vvStatus = Ui.Text("", 15, Ui.DimBrush);
+        private readonly StackPanel _vvPanel = new();
+        private readonly StackPanel _winPanel = new();
         private readonly TextBlock _connStatus = Ui.Text("", 18);
         private readonly Button _connectButton;
         private readonly WrapPanel _actions = new();
@@ -70,6 +76,7 @@ namespace EyeContact
             _portBox.Text = (s.SotaPort ?? SotaClient.DefaultPort).ToString(CultureInfo.InvariantCulture);
             _password.Password = SotaLauncher.Unprotect(s.SotaSshPasswordProtected) ?? "";
             _rateBox.Text = s.WindowsVoiceRate.ToString("0.00", CultureInfo.InvariantCulture);
+            _vvSpeedBox.Text = s.VoicevoxSpeed.ToString("0.00", CultureInfo.InvariantCulture);
 
             _connectButton = Ui.Primary("🔌 つなぐ", () => _ = ToggleConnectAsync());
             _camButton = Ui.Sub("▶ 映像を出す", () => _ = ToggleCameraAsync());
@@ -89,8 +96,26 @@ namespace EyeContact
             more.Children.Add(Ui.Labeled("ポート:", _portBox, 160));
             more.Children.Add(Ui.Labeled("SSH のパスワード:", _password, 160));
             more.Children.Add(Ui.Text("空なら出荷時のパスワードを使います。", 15, Ui.DimBrush));
-            more.Children.Add(Ui.Labeled("話す声:", _voiceCombo, 160));
-            more.Children.Add(Ui.Labeled("話す速さ:", _rateBox, 160));
+            more.Children.Add(Ui.Labeled("声の作り方:", _engineCombo, 160));
+            _vvPanel.Children.Add(Ui.Labeled("VOICEVOX の話者:", _vvSpeakerCombo, 160));
+            _vvPanel.Children.Add(Ui.Labeled("話す速さ:", _vvSpeedBox, 160));
+            _vvPanel.Children.Add(Ui.Row(
+                Ui.Sub("話者を読み込む", () => _ = LoadVoicevoxSpeakersAsync()),
+                Ui.Sub("run.exe の場所を選ぶ", ChooseVoicevoxEngine)));
+            _vvPanel.Children.Add(_vvStatus);
+            _vvPanel.Children.Add(Ui.Text("VOICEVOX を入れておけば、起動していなくても自動で動かします(初回は数十秒)。発表・動画で使うときは「VOICEVOX:キャラ名」の表記が要ります。", 15, Ui.DimBrush));
+            more.Children.Add(_vvPanel);
+            _winPanel.Children.Add(Ui.Labeled("話す声:", _voiceCombo, 160));
+            _winPanel.Children.Add(Ui.Labeled("話す速さ:", _rateBox, 160));
+            more.Children.Add(_winPanel);
+            _engineCombo.SelectionChanged += (_, _) =>
+            {
+                bool vv = _engineCombo.SelectedIndex == 0;
+                _vvPanel.Visibility = vv ? Visibility.Visible : Visibility.Collapsed;
+                _winPanel.Visibility = vv ? Visibility.Collapsed : Visibility.Visible;
+                SaveVoiceSettings();
+                if (vv && _vvSpeakerCombo.Items.Count == 0) _ = LoadVoicevoxSpeakersAsync();
+            };
             more.Children.Add(Ui.Sub("Sota 側のプログラムを止める", () => _ = StopServerAsync()));
             conn.Children.Add(new Expander { Header = "ほかの設定", Content = more, Margin = new Thickness(0, 6, 0, 0) });
             left.Children.Add(Ui.Card(conn));
@@ -167,6 +192,8 @@ namespace EyeContact
 
         private void LoadVoices()
         {
+            bool vv = AppSettingsStore.Current.SotaVoiceEngine == "voicevox";
+            _engineCombo.SelectedIndex = vv ? 0 : 1;   // SelectionChanged で表示を切り替え、VOICEVOX なら話者を読み込む
             try
             {
                 var voices = WindowsVoice.JapaneseVoices();
@@ -182,10 +209,49 @@ namespace EyeContact
         private void SaveVoiceSettings()
         {
             var s = AppSettingsStore.Current;
+            if (_engineCombo.SelectedIndex >= 0) s.SotaVoiceEngine = _engineCombo.SelectedIndex == 0 ? "voicevox" : "windows";
+            if (_vvSpeakerCombo.SelectedItem is VoicevoxStyle st) s.VoicevoxSpeakerId = st.Id;
+            if (double.TryParse(_vvSpeedBox.Text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double vs) && vs is >= 0.5 and <= 2.0)
+                s.VoicevoxSpeed = vs;
             if (_voiceCombo.SelectedItem is WindowsVoiceInfo v) s.WindowsVoiceId = v.Id;
             if (double.TryParse(_rateBox.Text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double r) && r is >= 0.5 and <= 2.0)
                 s.WindowsVoiceRate = r;
             AppSettingsStore.Save();
+        }
+
+        /// <summary>VOICEVOX の話者の一覧を読み込む(エンジンが動いていなければ起動する)。</summary>
+        private async Task LoadVoicevoxSpeakersAsync()
+        {
+            _vvStatus.Text = "VOICEVOX を起動して、話者を読み込んでいます…(初回は数十秒)";
+            _vvStatus.Foreground = Ui.DimBrush;
+            var s = AppSettingsStore.Current;
+            string? err = await _sota.Voicevox.EnsureEngineAsync(s.VoicevoxEnginePath, TimeSpan.FromSeconds(90));
+            if (err != null) { _vvStatus.Text = err; _vvStatus.Foreground = Ui.WarnBrush; return; }
+            try
+            {
+                var styles = await _sota.Voicevox.GetStylesAsync();
+                _vvSpeakerCombo.ItemsSource = styles;
+                _vvSpeakerCombo.SelectedItem = styles.FirstOrDefault(x => x.Id == s.VoicevoxSpeakerId)
+                    ?? styles.FirstOrDefault(x => x.Speaker == "ずんだもん" && x.Style == "ノーマル")
+                    ?? styles.FirstOrDefault();
+                SaveVoiceSettings();
+                _vvStatus.Text = $"話者を {styles.Count} 個読み込みました。";
+                _vvStatus.Foreground = Ui.OkBrush;
+            }
+            catch (Exception ex)
+            {
+                _vvStatus.Text = "話者を読み込めませんでした: " + ex.Message;
+                _vvStatus.Foreground = Ui.WarnBrush;
+            }
+        }
+
+        private void ChooseVoicevoxEngine()
+        {
+            var dlg = new Microsoft.Win32.OpenFileDialog { Title = "VOICEVOX のエンジン(run.exe)", Filter = "run.exe|run.exe|実行ファイル|*.exe" };
+            if (dlg.ShowDialog(Main) != true) return;
+            AppSettingsStore.Current.VoicevoxEnginePath = dlg.FileName;
+            AppSettingsStore.Save();
+            _ = LoadVoicevoxSpeakersAsync();
         }
 
         private void Refresh()
@@ -271,6 +337,7 @@ namespace EyeContact
             {
                 var ev = await _sota.SayAsync(_sayBox.Text);
                 if (ev != null && !ev.Ok) _connStatus.Text = $"話せませんでした: {ev.Reply}";
+                else if (_sota.VoiceNote is string note) _connStatus.Text = note;
             }
             catch (Exception ex)
             {
