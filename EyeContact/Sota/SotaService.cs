@@ -77,7 +77,7 @@ namespace EyeContact
             finally { Busy = false; Changed?.Invoke(); }
         }
 
-        /// <summary>話させる(Windows の声で作って送る。同じ文・声・速さなら作り置きを使う)。</summary>
+        /// <summary>話させる(VOICEVOX か Windows の声で作って送る。同じ文・声・速さなら作り置きを使う)。</summary>
         public async Task<SotaEvent?> SayAsync(string text)
         {
             text = text.Trim();
@@ -92,10 +92,37 @@ namespace EyeContact
             finally { Busy = false; Changed?.Invoke(); }
         }
 
-        /// <summary>音声を作る(作り置きがあればそれ)。</summary>
+        public readonly VoicevoxClient Voicevox = new();
+
+        /// <summary>VOICEVOX で作れず Windows の声で代わりに話したときの理由(画面に出す)。うまくいけば null。</summary>
+        public string? VoiceNote { get; private set; }
+
+        /// <summary>音声を作る(作り置きがあればそれ)。VOICEVOX が使えなければ Windows の声で作り、理由を VoiceNote に残す。</summary>
         public async Task<byte[]> VoiceAsync(string text)
         {
             var s = AppSettingsStore.Current;
+            if (s.SotaVoiceEngine == "voicevox")
+            {
+                string? why;
+                if (s.VoicevoxSpeakerId is not int speaker) why = "VOICEVOX の話者が決まっていません(「ほかの設定」で「話者を読み込む」)";
+                else
+                {
+                    why = await Voicevox.EnsureEngineAsync(s.VoicevoxEnginePath, TimeSpan.FromSeconds(90));
+                    if (why == null)
+                    {
+                        try
+                        {
+                            var (vv, _) = await Voicevox.SynthesizeAsync(text, speaker, s.VoicevoxSpeed);
+                            VoiceNote = null;
+                            return vv;
+                        }
+                        catch (Exception ex) { why = "VOICEVOX で声を作れませんでした: " + ex.Message; }
+                    }
+                }
+                VoiceNote = why + "。Windows の声で話しました。";
+            }
+            else VoiceNote = null;
+
             string key = $"{s.WindowsVoiceId}|{s.WindowsVoiceRate:0.00}|{text}";
             if (_voiceCache.TryGetValue(key, out var wav)) return wav;
             wav = await WindowsVoice.SynthesizeAsync(text, s.WindowsVoiceId, s.WindowsVoiceRate);
@@ -107,6 +134,7 @@ namespace EyeContact
         {
             try { Camera.Dispose(); } catch (Exception) { }
             try { Client.Dispose(); } catch (Exception) { }
+            VoicevoxClient.StopEngine();
         }
     }
 }

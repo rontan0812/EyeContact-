@@ -65,6 +65,14 @@ namespace EyeContact
         public string? WindowsVoiceId { get; set; }
         /// <summary>話す速さ(1.0 が標準)。</summary>
         public double WindowsVoiceRate { get; set; } = 1.0;
+        /// <summary>Sota の声の作り方。"voicevox"(既定。VOICEVOX を入れておく。エンジンは自動で起動)か "windows"。</summary>
+        public string SotaVoiceEngine { get; set; } = "voicevox";
+        /// <summary>VOICEVOX のエンジン(run.exe)の場所。空なら既定のインストール先を探す。</summary>
+        public string? VoicevoxEnginePath { get; set; }
+        /// <summary>VOICEVOX の話者(スタイル)の id。null なら読み込んだ一覧の「ずんだもん(ノーマル)」か最初の話者。</summary>
+        public int? VoicevoxSpeakerId { get; set; }
+        /// <summary>VOICEVOX の話す速さ(1.0 が標準)。聞き取りやすさのため既定は少し遅め。</summary>
+        public double VoicevoxSpeed { get; set; } = 0.9;
         /// <summary>課題「右・左を向く」の前回の設定。</summary>
         public int SotaTaskCount { get; set; } = 6;
         public double SotaTaskLimitSec { get; set; } = 8;
