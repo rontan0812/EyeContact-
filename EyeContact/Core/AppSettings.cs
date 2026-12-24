@@ -79,6 +79,8 @@ namespace EyeContact
         public double SotaTaskHoldSec { get; set; } = 1.0;
         public int SotaTaskCue { get; set; }
         public bool SotaTaskMirror { get; set; } = true;
+        /// <summary>課題「右・左を向く」を始める前に、Sota がやり方を説明するか。</summary>
+        public bool SotaTaskExplain { get; set; } = true;
 
         // ---- 結果(分析) ----
 
