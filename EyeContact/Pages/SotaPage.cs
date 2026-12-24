@@ -60,6 +60,9 @@ namespace EyeContact
         private readonly TextBox _holdBox = new() { Width = 90 };
         private readonly ComboBox _cueCombo = new() { Width = 260, FontSize = 17 };
         private readonly CheckBox _mirrorCheck = new() { Content = "鏡のように手を上げる(相手の右には Sota の左手)" };
+        private readonly CheckBox _explainCheck = new() { Content = "始める前に Sota がやり方を説明する" };
+        private TextBlock? _explainBody;
+        private const string ExplainKey = "sota:direction_explain";
         private readonly Button _taskButton;
         private readonly TextBlock _taskStatus = Ui.Text("", 19);
         private readonly ObservableCollection<string> _taskLines = new();
@@ -149,11 +152,31 @@ namespace EyeContact
             _limitBox.Text = s.SotaTaskLimitSec.ToString(CultureInfo.InvariantCulture);
             _holdBox.Text = s.SotaTaskHoldSec.ToString(CultureInfo.InvariantCulture);
             _mirrorCheck.IsChecked = s.SotaTaskMirror;
+            _explainCheck.IsChecked = s.SotaTaskExplain;
+            var explainCard = ScriptCard.Create(ExplainKey, () => ExplainDefault(), "Sota が話す説明(「✏ 文を変える」で変えられます)",
+                speak: async t =>
+                {
+                    SaveVoiceSettings();
+                    var ev = await _sota.SayAsync(t);
+                    return ev == null ? "Sota につながっていないか、話している途中です" : ev.Ok ? _sota.VoiceNote : "話せませんでした: " + ev.Reply;
+                },
+                fontSize: 18, bodyCreated: tb => _explainBody = tb);
+            void UpdateExplain()
+            {
+                if (_explainBody != null && !PatientScripts.IsChanged(ExplainKey)) _explainBody.Text = ExplainDefault();
+            }
+            _cueCombo.SelectionChanged += (_, _) => UpdateExplain();
+            _mirrorCheck.Checked += (_, _) => UpdateExplain();
+            _mirrorCheck.Unchecked += (_, _) => UpdateExplain();
+            _countBox.TextChanged += (_, _) => UpdateExplain();
+            explainCard.Visibility = s.SotaTaskExplain ? Visibility.Visible : Visibility.Collapsed;
+            _explainCheck.Checked += (_, _) => explainCard.Visibility = Visibility.Visible;
+            _explainCheck.Unchecked += (_, _) => explainCard.Visibility = Visibility.Collapsed;
             var results = new ListBox { ItemsSource = _taskLines, Height = 150, FontSize = 16, Background = Ui.CardBg, Foreground = Brushes.White };
             var task = Ui.Stack(Ui.Text("③ 課題「右・左を向く」", 22, Brushes.White, FontWeights.Bold),
-                Ui.Text("基本姿勢 → Sota を見るのを待つ(最大 5 秒) → 手を上げて「右を向いてね」 → 決めた秒数向けたらほめる、時間切れならはげます。", 16, Ui.DimBrush),
+                Ui.Text("(説明) → 基本姿勢 → Sota を見るのを待つ(最大 5 秒) → 手を上げて「右を向いてください」 → 決めた秒数向けたらほめる、時間切れならはげます。", 16, Ui.DimBrush),
                 Ui.Labeled("回数:", _countBox, 200), Ui.Labeled("待つ秒数:", _limitBox, 200), Ui.Labeled("向き続ける秒数:", _holdBox, 200),
-                Ui.Labeled("伝え方:", _cueCombo, 200), _mirrorCheck, new Border { Height = 10 }, _taskButton, _taskStatus, results);
+                Ui.Labeled("伝え方:", _cueCombo, 200), _mirrorCheck, _explainCheck, explainCard, new Border { Height = 10 }, _taskButton, _taskStatus, results);
             left.Children.Add(Ui.Card(task));
 
             var grid = new Grid { Margin = new Thickness(32, 20, 32, 20) };
@@ -273,7 +296,7 @@ namespace EyeContact
             _taskButton.Content = running ? "■ 課題を止める" : "▶ 課題を始める";
             _taskButton.Background = running ? Brushes.IndianRed : new SolidColorBrush(Color.FromRgb(0x28, 0xA7, 0x45));
             _taskButton.IsEnabled = running || (connected && cam);
-            foreach (var c in new Control[] { _countBox, _limitBox, _holdBox, _cueCombo, _mirrorCheck }) c.IsEnabled = !running;
+            foreach (var c in new Control[] { _countBox, _limitBox, _holdBox, _cueCombo, _mirrorCheck, _explainCheck }) c.IsEnabled = !running;
             if (!cam) _camInfo.Text = "";
             RefreshLook();
         }
@@ -437,11 +460,29 @@ namespace EyeContact
 
         private const double WaitLookSec = 5;
         private const string PhraseStart = "今からトレーニングを始めます。";
-        private const string PhrasePraise = "できたね！";
-        private const string PhraseEncourage = "おしい！";
-        private const string PhraseEnd = "おしまい。よくがんばったね。";
+        private const string PhrasePraise = "よくできました。";
+        private const string PhraseEncourage = "おしいです。";
+        private const string PhraseEnd = "これで終わりです。お疲れさまでした。";
 
-        private static string CueSentence(SotaLookDirection target) => $"{SotaDirectionTask.DirectionText(target)}を向いてね。";
+        private static string CueSentence(SotaLookDirection target) => $"{SotaDirectionTask.DirectionText(target)}を向いてください。";
+
+        /// <summary>始める前の説明の既定の文(伝え方・手の上げ方・回数に合わせる)。</summary>
+        private string ExplainDefault()
+        {
+            var cue = (SotaCueMode)Math.Max(0, _cueCombo.SelectedIndex);
+            bool mirror = _mirrorCheck.IsChecked == true;
+            string how = cue switch
+            {
+                SotaCueMode.HandOnly => mirror
+                    ? "私が手を上げますので、上げた手の方を向いてください。"
+                    : "私が右手を上げたら右、左手を上げたら左を向いてください。",
+                SotaCueMode.VoiceOnly => "私が「右を向いてください」か「左を向いてください」と言いますので、その方を向いてください。",
+                _ => "私が手を上げて、「右を向いてください」か「左を向いてください」と言いますので、その方を向いてください。",
+            };
+            string times = int.TryParse(_countBox.Text.Trim(), out int n) && n > 0 ? $"全部で {n} 回です。" : "";
+            return "これから、右か左を向くトレーニングをします。" + how +
+                   "少しの間そちらを向いていられたら成功です。1 回ごとに、また私の顔を見てください。" + times;
+        }
 
         private async Task ToggleTaskAsync()
         {
@@ -462,7 +503,7 @@ namespace EyeContact
             bool mirror = _mirrorCheck.IsChecked == true;
 
             var s = AppSettingsStore.Current;
-            s.SotaTaskCount = count; s.SotaTaskLimitSec = limit; s.SotaTaskHoldSec = hold; s.SotaTaskCue = (int)cue; s.SotaTaskMirror = mirror;
+            s.SotaTaskCount = count; s.SotaTaskLimitSec = limit; s.SotaTaskHoldSec = hold; s.SotaTaskCue = (int)cue; s.SotaTaskMirror = mirror; s.SotaTaskExplain = _explainCheck.IsChecked == true;
             AppSettingsStore.Save();
             SaveVoiceSettings();
 
@@ -502,11 +543,22 @@ namespace EyeContact
 
             // 合図の途中で音声を作って間が空かないよう、使う文を先に作っておく
             _taskStatus.Text = "音声を準備しています…";
+            bool explain = _explainCheck.IsChecked == true;
+            string explainText = PatientScripts.Get(ExplainKey, ExplainDefault());
             var phrases = new List<string> { PhraseStart, PhrasePraise, PhraseEncourage, PhraseEnd };
+            if (explain) phrases.Add(explainText);
             if (voice) phrases.AddRange(new[] { CueSentence(SotaLookDirection.Right), CueSentence(SotaLookDirection.Left) });
             foreach (var p in phrases) await _sota.VoiceAsync(p);
 
             await _sota.SendAsync("HOME");
+            if (explain)
+            {
+                _taskStatus.Text = "Sota がやり方を説明しています…";
+                await _sota.SendAsync("LOOK_USER");
+                await _sota.SayAsync(explainText);
+                ct.ThrowIfCancellationRequested();
+                await Task.Delay(800, ct);
+            }
             await _sota.SayAsync(PhraseStart);
 
             for (int i = 0; i < order.Count; i++)
@@ -596,6 +648,7 @@ namespace EyeContact
                 new("最後まで行った", sum.Trials >= count),
                 new("設定: 伝え方", SotaDirectionTask.CueText(cue)),
                 new("設定: 手の上げ方", cue == SotaCueMode.VoiceOnly ? "—" : mirror ? "鏡のように" : "言葉と同じ側"),
+                new("設定: 説明", AppSettingsStore.Current.SotaTaskExplain ? "あり" : "なし"),
                 new("設定: 回数", (double)count),
                 new("設定: 待つ秒数", limit),
                 new("設定: 向き続ける秒数", hold),
